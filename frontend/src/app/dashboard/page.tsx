@@ -150,7 +150,10 @@ export default function DashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {t("kpiPendingPos")}
               </span>
-              <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div
+                style={{ backgroundColor: "var(--brand-sky-soft)", color: "var(--brand-primary)" }}
+                className="h-9 w-9 rounded-xl flex items-center justify-center border border-[var(--brand-sky)]"
+              >
                 <FileText className="h-4 w-4" />
               </div>
             </div>
@@ -189,7 +192,10 @@ export default function DashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {t("kpiOcrRate")}
               </span>
-              <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div
+                style={{ backgroundColor: "var(--brand-mint-soft)", color: "var(--brand-mint-strong)" }}
+                className="h-9 w-9 rounded-xl flex items-center justify-center border border-[var(--brand-mint)]"
+              >
                 <Sparkles className="h-4 w-4" />
               </div>
             </div>
@@ -209,7 +215,10 @@ export default function DashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {t("kpiStockValue")}
               </span>
-              <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <div
+                style={{ backgroundColor: "var(--brand-warm)", color: "var(--brand-warm-text)" }}
+                className="h-9 w-9 rounded-xl flex items-center justify-center border border-[var(--brand-warm-border)]"
+              >
                 <TrendingUp className="h-4 w-4" />
               </div>
             </div>
@@ -399,8 +408,11 @@ export default function DashboardPage() {
                       </div>
                       <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-blue-600 transition-all"
-                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${pct}%`,
+                            background: "linear-gradient(90deg, var(--brand-primary) 0%, var(--brand-sky-strong) 100%)",
+                          }}
                         />
                       </div>
                       <div className="text-[10px] text-slate-500">
@@ -434,8 +446,8 @@ export default function DashboardPage() {
                         </span>
                       </div>
                       <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
-                        {appPct > 0 && <div className="bg-emerald-500 h-full" style={{ width: `${appPct}%` }} />}
-                        {revPct > 0 && <div className="bg-amber-400 h-full" style={{ width: `${revPct}%` }} />}
+                        {appPct > 0 && <div style={{ width: `${appPct}%`, backgroundColor: "var(--brand-mint-strong)" }} className="h-full" />}
+                        {revPct > 0 && <div style={{ width: `${revPct}%`, backgroundColor: "var(--brand-warm)" }} className="h-full" />}
                         {rejPct > 0 && <div className="bg-rose-500 h-full" style={{ width: `${rejPct}%` }} />}
                       </div>
                       <div className="flex gap-3 text-[10px] text-slate-500">
@@ -464,13 +476,13 @@ export default function DashboardPage() {
                   {analytics.warehouse_zones.map((z) => {
                     const pct = Math.round((z.estimated_value / totalZoneValue) * 100);
                     if (pct <= 0) return null;
-                    const color =
+                    const bg =
                       z.warehouse_type === "MAIN"
-                        ? "bg-emerald-500"
+                        ? "var(--brand-mint-strong)"
                         : z.warehouse_type === "BUFFER"
-                        ? "bg-amber-400"
-                        : "bg-rose-500";
-                    return <div key={z.warehouse_type} className={cn("h-full", color)} style={{ width: `${pct}%` }} />;
+                        ? "var(--brand-warm)"
+                        : "#f43f5e";
+                    return <div key={z.warehouse_type} className="h-full" style={{ width: `${pct}%`, backgroundColor: bg }} />;
                   })}
                 </div>
                 <div className="space-y-2 pt-1">

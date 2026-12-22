@@ -3,12 +3,14 @@ import { cn } from "@/lib/utils";
 
 export function Card({
   className,
+  style,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      style={{ borderColor: "var(--brand-card-border)", ...style }}
       className={cn(
-        "rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm",
+        "rounded-2xl border bg-white text-slate-900 shadow-[0_1px_3px_rgba(15,41,66,0.05)] transition-colors",
         className
       )}
       {...props}
@@ -66,22 +68,22 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variants: Record<string, string> = {
-    default: "bg-blue-600 text-white hover:bg-blue-700 shadow-sm",
-    secondary: "bg-slate-100 text-slate-900 hover:bg-slate-200",
-    outline: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50",
+    default: "mrigla-btn-primary shadow-sm",
+    secondary: "bg-[var(--brand-sky-soft)] text-slate-900 hover:brightness-95 border border-[var(--brand-sky)]/50",
+    outline: "border border-[var(--brand-card-border)] bg-white text-slate-800 hover:bg-[var(--brand-sky-soft)]/60",
     destructive: "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
-    success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
-    ghost: "text-slate-700 hover:bg-slate-100",
+    success: "bg-[var(--brand-mint-strong)] text-white hover:brightness-95 shadow-sm",
+    ghost: "text-slate-700 hover:bg-[var(--brand-sky-soft)]/70",
   };
   const sizes: Record<string, string> = {
-    sm: "h-8 px-3 text-xs rounded-md",
-    md: "h-10 px-4 text-sm rounded-lg",
+    sm: "h-8 px-3 text-xs rounded-lg",
+    md: "h-10 px-4 text-sm rounded-xl",
     lg: "h-12 px-5 text-base rounded-xl",
   };
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-2 font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[var(--brand-sky-strong)] focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none",
         variants[variant],
         sizes[size],
         className
@@ -94,19 +96,42 @@ export function Button({
 export function Badge({
   className,
   variant = "neutral",
+  style,
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & {
   variant?: "neutral" | "success" | "warning" | "danger" | "info";
 }) {
+  const customStyle: React.CSSProperties =
+    variant === "success"
+      ? {
+          backgroundColor: "var(--brand-mint-soft)",
+          borderColor: "var(--brand-mint)",
+          color: "var(--brand-mint-strong)",
+        }
+      : variant === "warning"
+      ? {
+          backgroundColor: "var(--brand-warm)",
+          borderColor: "var(--brand-warm-border)",
+          color: "var(--brand-warm-text)",
+        }
+      : variant === "info"
+      ? {
+          backgroundColor: "var(--brand-sky-soft)",
+          borderColor: "var(--brand-sky)",
+          color: "var(--brand-primary)",
+        }
+      : {};
+
   const styles: Record<string, string> = {
     neutral: "bg-slate-100 text-slate-700 border-slate-200",
-    success: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    warning: "bg-amber-50 text-amber-800 border-amber-200",
+    success: "",
+    warning: "",
     danger: "bg-rose-50 text-rose-700 border-rose-200",
-    info: "bg-blue-50 text-blue-700 border-blue-200",
+    info: "",
   };
   return (
     <span
+      style={{ ...customStyle, ...style }}
       className={cn(
         "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
         styles[variant],
@@ -124,7 +149,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50",
+        "flex h-9 w-full rounded-xl border border-[var(--brand-card-border)] bg-white px-3 py-1 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-[var(--brand-sky-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-sky)]/40 disabled:bg-slate-50",
         className
       )}
       {...props}

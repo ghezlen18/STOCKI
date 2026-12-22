@@ -2,8 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   MRIGLA ERP Live Dual Theme Tokens
+   1. Peach Skyline:      #FFDBBB, #BADDFF, #BAFFF5, #496580
+   2. California Beaches: #FFC067, #66F4FF, #66C4FF, #7D99AA
+   ========================================================================== */
+
+:root,
+[data-theme="peach-skyline"] {
+  --brand-warm: #FFDBBB;
+  --brand-warm-text: #7C4A1D;
+  --brand-warm-border: #F5C396;
+  --brand-sky: #BADDFF;
+  --brand-sky-strong: #68A8E8;
+  --brand-sky-soft: #EEF6FF;
+  --brand-mint: #BAFFF5;
+  --brand-mint-strong: #159A87;
+  --brand-mint-soft: #E9FFFC;
+  --brand-primary: #496580;
+  --brand-primary-hover: #3B536A;
+  --brand-sidebar: #496580;
+  --brand-sidebar-deep: #354C63;
+  --brand-canvas: #F7F9FB;
+  --brand-card-border: #DCE6F0;
+  --brand-accent-bar: linear-gradient(90deg, #FFDBBB 0%, #BADDFF 52%, #BAFFF5 100%);
+}
+
+[data-theme="california-beaches"] {
+  --brand-warm: #FFC067;
+  --brand-warm-text: #7A4A05;
+  --brand-warm-border: #F3A942;
+  --brand-sky: #66C4FF;
+  --brand-sky-strong: #0E96E8;
+  --brand-sky-soft: #EAF7FF;
+  --brand-mint: #66F4FF;
+  --brand-mint-strong: #0694A2;
+  --brand-mint-soft: #E8FEFF;
+  --brand-primary: #3A596B;
+  --brand-primary-hover: #2C4655;
+  --brand-sidebar: #4B6A7C;
+  --brand-sidebar-deep: #314957;
+  --brand-canvas: #F4F9FC;
+  --brand-card-border: #D4E4EE;
+  --brand-accent-bar: linear-gradient(90deg, #FFC067 0%, #66F4FF 52%, #66C4FF 100%);
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: var(--brand-canvas);
+    color: #0f172a;
+    font-family: var(--font-latin), var(--font-arabic), system-ui, -apple-system, sans-serif;
+    @apply antialiased transition-colors duration-200;
   }
+
+  html[lang="ar"] body {
+    font-family: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.mrigla-gradient-bar {
+  background: var(--brand-accent-bar);
+}
+
+.mrigla-btn-primary {
+  background-color: var(--brand-primary);
+  color: #ffffff;
+}
+.mrigla-btn-primary:hover {
+  background-color: var(--brand-primary-hover);
+}
+
+.mrigla-sidebar {
+  background: linear-gradient(180deg, var(--brand-sidebar) 0%, var(--brand-sidebar-deep) 100%);
 }
