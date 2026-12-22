@@ -1,0 +1,387 @@
+import enum
+from datetime import datetime, date
+from typing import Optional
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+# ---------------------------------------------------------------------------
+# Enums
+# ---------------------------------------------------------------------------
+
+class WarehouseType(str, enum.Enum):
+    MAIN = "MAIN"
+    BUFFER = "BUFFER"
+    BLOCKING_ZONE = "BLOCKING_ZONE"
+
+
+class ItemCategory(str, enum.Enum):
+    RAW_MATERIAL = "RAW_MATERIAL"
+    PACKAGING = "PACKAGING"
+    FINISHED_GOOD = "FINISHED_GOOD"
+    CONSUMABLE = "CONSUMABLE"
+
+
+class POStatus(str, enum.Enum):
+    DRAFT = "DRAFT"
+    ISSUED = "ISSUED"
+    PARTIALLY_RECEIVED = "PARTIALLY_RECEIVED"
+    RECEIVED = "RECEIVED"
+    DISCREPANCY = "DISCREPANCY"
+    CLOSED = "CLOSED"
+    CANCELLED = "CANCELLED"
+
+
+class OCRDocType(str, enum.Enum):
+    INVOICE = "INVOICE"
+    DELIVERY_NOTE = "DELIVERY_NOTE"
+    COA = "COA"
+    CUSTOMS = "CUSTOMS"
+
+
+class OCRStatus(str, enum.Enum):
+    PROCESSING = "PROCESSING"
+    NEEDS_REVIEW = "NEEDS_REVIEW"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class ConformityStatus(str, enum.Enum):
+    CONFORMING = "CONFORMING"
+    BLOCKED = "BLOCKED"
+    DESTROYED = "DESTROYED"
+    RECYCLED = "RECYCLED"
+
+
+class TransferReason(str, enum.Enum):
+    RECEIPT = "RECEIPT"
+    QUALITY_BLOCK = "QUALITY_BLOCK"
+    QUALITY_RELEASE = "QUALITY_RELEASE"
+    RECYCLE = "RECYCLE"
+    DESTROY = "DESTROY"
+    INTERNAL_MOVE = "INTERNAL_MOVE"
+
+
+class InvoiceMatchStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    MATCHED = "MATCHED"
+    DISCREPANCY = "DISCREPANCY"
+
+
+class PaymentStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    PAID = "PAID"
+    ON_HOLD = "ON_HOLD"
+
+
+# ---------------------------------------------------------------------------
+# Core Auth & Configurable Rules (Industry-Agnostic)
+# ---------------------------------------------------------------------------
+
+class Role(Base):
+    __tablename__ = "roles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(String(255))
+    permissions: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    users: Mapped[list["User"]] = relationship(back_populates="role")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    email: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    department: Mapped[str] = mapped_column(String(80), default="General")
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    role_id: Mapped[Optional[int]] = mapped_column(ForeignKey("roles.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    role: Mapped[Optional["Role"]] = relationship(back_populates="users")
+
+
+class AuditLog(Base):
+    """Immutable compliance audit trail tracking all ERP user & rules-engine actions."""
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    actor_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    actor_role: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    department: Mapped[str] = mapped_column(String(80), default="System", index=True)
+    action: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    entity_type: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    entity_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    summary: Mapped[str] = mapped_column(String(300), nullable=False)
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+
+
+class SystemRule(Base):
+    """Database-driven management rules (règles de gestion) keeping the ERP industry-agnostic."""
+    __tablename__ = "system_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    rule_key: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(64), nullable=False)  # MATCHING, QUALITY, OCR, INVENTORY
+    label: Mapped[str] = mapped_column(String(150), nullable=False)
+    value: Mapped[str] = mapped_column(String(255), nullable=False)
+    value_type: Mapped[str] = mapped_column(String(32), default="float")  # float, int, bool, string
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+# ---------------------------------------------------------------------------
+# Master Data: Suppliers, Items, Quality Specs, Warehouses
+# ---------------------------------------------------------------------------
+
+class Supplier(Base):
+    __tablename__ = "suppliers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    tax_id: Mapped[Optional[str]] = mapped_column(String(64))
+    email: Mapped[Optional[str]] = mapped_column(String(160))
+    phone: Mapped[Optional[str]] = mapped_column(String(64))
+    country: Mapped[Optional[str]] = mapped_column(String(80))
+    payment_terms_days: Mapped[int] = mapped_column(Integer, default=30)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    purchase_orders: Mapped[list["PurchaseOrder"]] = relationship(back_populates="supplier")
+
+
+class Item(Base):
+    __tablename__ = "items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    sku: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    category: Mapped[ItemCategory] = mapped_column(
+        Enum(ItemCategory), default=ItemCategory.RAW_MATERIAL, nullable=False
+    )
+    unit_of_measure: Mapped[str] = mapped_column(String(24), default="kg")
+    standard_unit_price: Mapped[float] = mapped_column(Float, default=0.0)
+
+    # Built-in core quality specification columns
+    min_brix: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    max_brix: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    min_ph: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    max_ph: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    max_moisture: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    shelf_life_days: Mapped[int] = mapped_column(Integer, default=180)
+    requires_coa: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    quality_specs: Mapped[list["QualitySpec"]] = relationship(
+        back_populates="item", cascade="all, delete-orphan"
+    )
+    po_items: Mapped[list["POItem"]] = relationship(back_populates="item")
+    stock_batches: Mapped[list["StockBatch"]] = relationship(back_populates="item")
+
+
+class QualitySpec(Base):
+    """Extensible per-item quality parameters for any industry (viscosity, density, purity, etc.)."""
+    __tablename__ = "quality_specs"
+    __table_args__ = (UniqueConstraint("item_id", "parameter_name", name="uq_item_param"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"), nullable=False, index=True)
+    parameter_name: Mapped[str] = mapped_column(String(80), nullable=False)  # e.g., brix, ph, moisture, viscosity
+    unit: Mapped[Optional[str]] = mapped_column(String(32))
+    min_value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    max_value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    is_critical: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    item: Mapped["Item"] = relationship(back_populates="quality_specs")
+
+
+class Warehouse(Base):
+    __tablename__ = "warehouses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    warehouse_type: Mapped[WarehouseType] = mapped_column(Enum(WarehouseType), nullable=False, index=True)
+    location: Mapped[Optional[str]] = mapped_column(String(160))
+    capacity_units: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    stock_batches: Mapped[list["StockBatch"]] = relationship(back_populates="warehouse")
+
+
+# ---------------------------------------------------------------------------
+# Procurement & OCR Documents
+# ---------------------------------------------------------------------------
+
+class PurchaseOrder(Base):
+    __tablename__ = "purchase_orders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    po_number: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"), nullable=False, index=True)
+    order_date: Mapped[date] = mapped_column(Date, default=date.today)
+    expected_delivery_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    currency: Mapped[str] = mapped_column(String(8), default="EUR")
+    total_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[POStatus] = mapped_column(Enum(POStatus), default=POStatus.ISSUED, index=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    supplier: Mapped["Supplier"] = relationship(back_populates="purchase_orders")
+    items: Mapped[list["POItem"]] = relationship(back_populates="purchase_order", cascade="all, delete-orphan")
+    ocr_documents: Mapped[list["OCRDocument"]] = relationship(back_populates="purchase_order")
+    invoices: Mapped[list["SupplierInvoice"]] = relationship(back_populates="purchase_order")
+
+
+class POItem(Base):
+    __tablename__ = "po_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    po_id: Mapped[int] = mapped_column(ForeignKey("purchase_orders.id", ondelete="CASCADE"), nullable=False, index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), nullable=False, index=True)
+    ordered_quantity: Mapped[float] = mapped_column(Float, nullable=False)
+    received_quantity: Mapped[float] = mapped_column(Float, default=0.0)
+    unit_price: Mapped[float] = mapped_column(Float, nullable=False)
+
+    purchase_order: Mapped["PurchaseOrder"] = relationship(back_populates="items")
+    item: Mapped["Item"] = relationship(back_populates="po_items")
+
+
+class OCRDocument(Base):
+    __tablename__ = "ocr_documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    po_id: Mapped[Optional[int]] = mapped_column(ForeignKey("purchase_orders.id"), nullable=True, index=True)
+    doc_type: Mapped[OCRDocType] = mapped_column(Enum(OCRDocType), nullable=False, index=True)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(120), default="application/pdf")
+    ocr_provider: Mapped[str] = mapped_column(String(64), default="hybrid")
+    extracted_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    rule_evaluation_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    confidence_score: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[OCRStatus] = mapped_column(Enum(OCRStatus), default=OCRStatus.PROCESSING, index=True)
+    uploaded_by: Mapped[Optional[str]] = mapped_column(String(120))
+    reviewed_by: Mapped[Optional[str]] = mapped_column(String(120))
+    review_notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    processed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    purchase_order: Mapped[Optional["PurchaseOrder"]] = relationship(back_populates="ocr_documents")
+    lab_results: Mapped[list["LabResult"]] = relationship(back_populates="ocr_document")
+
+
+# ---------------------------------------------------------------------------
+# Inventory, Traceability & Quality Lab Results
+# ---------------------------------------------------------------------------
+
+class StockBatch(Base):
+    __tablename__ = "stock_batches"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    lot_number: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), nullable=False, index=True)
+    warehouse_id: Mapped[int] = mapped_column(ForeignKey("warehouses.id"), nullable=False, index=True)
+    po_id: Mapped[Optional[int]] = mapped_column(ForeignKey("purchase_orders.id"), nullable=True)
+    ocr_document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ocr_documents.id"), nullable=True)
+    quantity: Mapped[float] = mapped_column(Float, nullable=False)
+    received_date: Mapped[date] = mapped_column(Date, default=date.today)
+    expiry_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    conformity_status: Mapped[ConformityStatus] = mapped_column(
+        Enum(ConformityStatus), default=ConformityStatus.CONFORMING, index=True
+    )
+    block_reason: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    item: Mapped["Item"] = relationship(back_populates="stock_batches")
+    warehouse: Mapped["Warehouse"] = relationship(back_populates="stock_batches")
+    transfers: Mapped[list["StockTransfer"]] = relationship(
+        back_populates="stock_batch", cascade="all, delete-orphan"
+    )
+    lab_results: Mapped[list["LabResult"]] = relationship(back_populates="stock_batch")
+
+
+class StockTransfer(Base):
+    __tablename__ = "stock_transfers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("stock_batches.id", ondelete="CASCADE"), nullable=False, index=True)
+    from_warehouse_id: Mapped[Optional[int]] = mapped_column(ForeignKey("warehouses.id"), nullable=True)
+    to_warehouse_id: Mapped[Optional[int]] = mapped_column(ForeignKey("warehouses.id"), nullable=True)
+    quantity: Mapped[float] = mapped_column(Float, nullable=False)
+    reason: Mapped[TransferReason] = mapped_column(Enum(TransferReason), nullable=False)
+    performed_by: Mapped[str] = mapped_column(String(120), default="RULES_ENGINE")
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    stock_batch: Mapped["StockBatch"] = relationship(back_populates="transfers")
+
+
+class LabResult(Base):
+    __tablename__ = "lab_results"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ocr_document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ocr_documents.id"), nullable=True, index=True)
+    batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("stock_batches.id"), nullable=True, index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), nullable=False, index=True)
+    parameter_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    measured_value: Mapped[float] = mapped_column(Float, nullable=False)
+    min_threshold: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    max_threshold: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    is_within_spec: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    tested_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    ocr_document: Mapped[Optional["OCRDocument"]] = relationship(back_populates="lab_results")
+    stock_batch: Mapped[Optional["StockBatch"]] = relationship(back_populates="lab_results")
+
+
+# ---------------------------------------------------------------------------
+# Finance: Supplier Invoices & 3-Way Match Tracking
+# ---------------------------------------------------------------------------
+
+class SupplierInvoice(Base):
+    __tablename__ = "supplier_invoices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    invoice_number: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
+    po_id: Mapped[int] = mapped_column(ForeignKey("purchase_orders.id"), nullable=False, index=True)
+    ocr_document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ocr_documents.id"), nullable=True)
+    invoice_date: Mapped[date] = mapped_column(Date, default=date.today)
+    due_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    subtotal_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    tax_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    total_amount: Mapped[float] = mapped_column(Float, nullable=False)
+    match_status: Mapped[InvoiceMatchStatus] = mapped_column(
+        Enum(InvoiceMatchStatus), default=InvoiceMatchStatus.PENDING, index=True
+    )
+    payment_status: Mapped[PaymentStatus] = mapped_column(
+        Enum(PaymentStatus), default=PaymentStatus.PENDING, index=True
+    )
+    discrepancy_details: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    purchase_order: Mapped["PurchaseOrder"] = relationship(back_populates="invoices")

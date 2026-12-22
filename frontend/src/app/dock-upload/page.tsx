@@ -1,0 +1,433 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Camera,
+  CheckCircle2,
+  FileUp,
+  FlaskConical,
+  Loader2,
+  Receipt,
+  ShieldAlert,
+  Sparkles,
+  Truck,
+  Globe,
+  AlertTriangle,
+} from "lucide-react";
+import { api, DOC_TYPE_LABELS } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { OCRDocType, OCRDocument, PurchaseOrder } from "@/lib/types";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
+import { cn } from "@/lib/utils";
+
+const DOC_TYPES: Array<{
+  type: OCRDocType;
+  label: string;
+  desc: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { type: "DELIVERY_NOTE", label: "Delivery Note", desc: "Dock receiving & qty check", icon: Truck },
+  { type: "COA", label: "Lab COA", desc: "Brix, pH & Moisture Quality Gate", icon: FlaskConical },
+  { type: "INVOICE", label: "Supplier Invoice", desc: "3-Way Match & Finance AP", icon: Receipt },
+  { type: "CUSTOMS", label: "Customs Form", desc: "Import clearance archive", icon: Globe },
+];
+
+export default function DockUploadPage() {
+  const { user, allowedDocTypes } = useAuth();
+  const permittedTypes = allowedDocTypes();
+  const visibleDocTypes = DOC_TYPES.filter((d) => permittedTypes.includes(d.type));
+
+  const [pos, setPos] = useState<PurchaseOrder[]>([]);
+  const [selectedPoId, setSelectedPoId] = useState<string>("");
+  const [docType, setDocType] = useState<OCRDocType>(visibleDocTypes[0]?.type || "DELIVERY_NOTE");
+  const [uploadedBy, setUploadedBy] = useState(user?.full_name || "Dock / Lab Operator");
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [resultDoc, setResultDoc] = useState<OCRDocument | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    api.listPOs().then((list) => {
+      setPos(list);
+      const open = list.find((p) => p.status === "ISSUED") || list[0];
+      if (open) setSelectedPoId(String(open.id));
+    }).catch(() => {});
+  }, []);
+
+  const handleSelectFile = (f: File | null) => {
+    setFile(f);
+    setResultDoc(null);
+    setError(null);
+    if (f && f.type.startsWith("image/")) {
+      setPreviewUrl(URL.createObjectURL(f));
+    } else {
+      setPreviewUrl(null);
+    }
+  };
+
+  const pollUntilProcessed = async (docId: number): Promise<OCRDocument> => {
+    for (let i = 0; i < 15; i++) {
+      const current = await api.getDocument(docId);
+      if (current.status !== "PROCESSING") return current;
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    return api.getDocument(docId);
+  };
+
+  const handleUpload = async (customFile?: File, overrideType?: OCRDocType) => {
+    const targetFile = customFile || file;
+    const targetType = overrideType || docType;
+    if (!targetFile) {
+      setError("Please capture a photo or choose a PDF/image file first.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setResultDoc(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", targetFile);
+      fd.append("doc_type", targetType);
+      if (selectedPoId) fd.append("po_id", selectedPoId);
+      fd.append("uploaded_by", uploadedBy);
+
+      const initial = await api.uploadDocument(fd);
+      const finished = initial.status === "PROCESSING" ? await pollUntilProcessed(initial.id) : initial;
+      setResultDoc(finished);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // One-click realistic scenario simulator for live Dock / QA demos
+  const runDemoScan = async (scenario: "clean_dn" | "fail_coa" | "discrepancy_inv") => {
+    const po = pos.find((p) => String(p.id) === selectedPoId) || pos[0];
+    const poNum = po?.po_number || "PO-2026-004";
+    if (scenario === "clean_dn") {
+      const text = `Delivery Note DN-DEMO-${Date.now().toString().slice(-4)}\nPurchase Order: ${poNum}\nLot: LOT-OK-${Date.now().toString().slice(-4)}\nStatus: Intact`;
+      const f = new File([text], "dock_delivery_clean.txt", { type: "text/plain" });
+      setDocType("DELIVERY_NOTE");
+      setFile(f);
+      await handleUpload(f, "DELIVERY_NOTE");
+    } else if (scenario === "fail_coa") {
+      const text = `COA-DEMO-${Date.now().toString().slice(-4)}\nPurchase Order: ${poNum}\nLot: LOT-FAIL-${Date.now().toString().slice(-4)}\nBrix: 91.5\npH: 2.1\nMoisture: 29.4`;
+      const f = new File([text], "coa_high_moisture_block.txt", { type: "text/plain" });
+      setDocType("COA");
+      setFile(f);
+      await handleUpload(f, "COA");
+    } else {
+      const text = `Invoice INV-DEMO-${Date.now().toString().slice(-4)}\nPurchase Order: ${poNum}\nQuantity variance test`;
+      const f = new File([text], "invoice_discrepancy_mismatch.txt", { type: "text/plain" });
+      setDocType("INVOICE");
+      setFile(f);
+      await handleUpload(f, "INVOICE");
+    }
+  };
+
+  const selectedPo = pos.find((p) => String(p.id) === selectedPoId);
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Document Scan &amp; OCR Capture
+          </h1>
+          <p className="text-sm text-slate-500">
+            One-tap camera scan or PDF upload for your department — asynchronously extracted &amp; routed by the Rules Engine.
+          </p>
+        </div>
+        <Badge variant="info">PWA Camera Ready</Badge>
+      </div>
+
+      {/* Step 1: Select Document Type */}
+      <Card>
+        <CardHeader>
+          <CardTitle>1. Document Type</CardTitle>
+          <CardDescription>Select the procurement or lab document you are capturing.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {visibleDocTypes.map(({ type, label, desc, icon: Icon }) => {
+            const active = docType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setDocType(type)}
+                className={cn(
+                  "flex flex-col items-start rounded-xl border p-3.5 text-left transition-all",
+                  active
+                    ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                )}
+              >
+                <Icon className={cn("h-5 w-5 mb-2", active ? "text-blue-600" : "text-slate-400")} />
+                <div className="text-sm font-semibold text-slate-900">{label}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">{desc}</div>
+              </button>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      {/* Step 2: Link Purchase Order */}
+      <Card>
+        <CardHeader>
+          <CardTitle>2. Link Purchase Order</CardTitle>
+          <CardDescription>
+            Choose the target PO for 3-way matching and item quality spec lookup.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Purchase Order</label>
+              <select
+                value={selectedPoId}
+                onChange={(e) => setSelectedPoId(e.target.value)}
+                className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+              >
+                <option value="">Auto-detect from OCR text</option>
+                {pos.map((po) => (
+                  <option key={po.id} value={po.id}>
+                    {po.po_number} — {po.supplier?.name || "Supplier"} ({po.status})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Operator / Station</label>
+              <input
+                value={uploadedBy}
+                onChange={(e) => setUploadedBy(e.target.value)}
+                className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {selectedPo && selectedPo.items.length > 0 && (
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 flex flex-wrap gap-x-5 gap-y-1">
+              <span>
+                <strong>Expected Item:</strong> {selectedPo.items[0].item?.sku} ({selectedPo.items[0].item?.name})
+              </span>
+              <span>
+                <strong>Ordered Qty:</strong> {selectedPo.items[0].ordered_quantity} {selectedPo.items[0].item?.unit_of_measure}
+              </span>
+              {selectedPo.items[0].item?.max_moisture != null && (
+                <span>
+                  <strong>Max Moisture:</strong> {selectedPo.items[0].item.max_moisture}%
+                </span>
+              )}
+              {selectedPo.items[0].item?.min_ph != null && (
+                <span>
+                  <strong>pH Spec:</strong> {selectedPo.items[0].item.min_ph}–{selectedPo.items[0].item.max_ph}
+                </span>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Step 3: Camera Capture or File Upload */}
+      <Card>
+        <CardHeader>
+          <CardTitle>3. Capture or Upload Scan</CardTitle>
+          <CardDescription>
+            Supports PDF, PNG, JPG, and mobile rear camera capture with automatic contrast &amp; orientation preprocessing.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
+          />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,image/*,.txt,.json"
+            className="hidden"
+            onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Button
+              type="button"
+              size="lg"
+              className="w-full py-6"
+              onClick={() => cameraInputRef.current?.click()}
+            >
+              <Camera className="h-5 w-5" />
+              Snap Photo with Camera
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full py-6"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <FileUp className="h-5 w-5" />
+              Upload PDF / Image File
+            </Button>
+          </div>
+
+          {file && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                {previewUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={previewUrl}
+                    alt="Document preview"
+                    className="h-14 w-14 rounded-lg object-cover border border-slate-200"
+                  />
+                )}
+                <div>
+                  <div className="text-sm font-semibold text-slate-900">{file.name}</div>
+                  <div className="text-xs text-slate-500">
+                    {(file.size / 1024).toFixed(1)} KB • {DOC_TYPE_LABELS[docType]}
+                  </div>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="success"
+                disabled={submitting}
+                onClick={() => handleUpload()}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Running OCR &amp; Rules...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" /> Process Document
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+
+          {/* One-Click Interactive Test Scenarios */}
+          <div className="pt-3 border-t border-slate-100">
+            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+              Quick End-to-End Rule Engine Test Scans
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {permittedTypes.includes("DELIVERY_NOTE") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => runDemoScan("clean_dn")}
+                >
+                  Simulate Conforming Delivery Note → MAIN
+                </Button>
+              )}
+              {permittedTypes.includes("COA") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => runDemoScan("fail_coa")}
+                >
+                  Simulate Out-of-Spec COA → BLOCKING ZONE
+                </Button>
+              )}
+              {permittedTypes.includes("INVOICE") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => runDemoScan("discrepancy_inv")}
+                >
+                  Simulate +8% Invoice Variance → HITL Review
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+              {error}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Instant OCR + Rules Engine Result Banner */}
+      {resultDoc && (
+        <Card
+          className={cn(
+            "border-2",
+            resultDoc.rule_evaluation_json?.routing_decision === "BLOCKED_IN_QUARANTINE_ZONE"
+              ? "border-rose-300 bg-rose-50/40"
+              : resultDoc.status === "APPROVED"
+              ? "border-emerald-300 bg-emerald-50/40"
+              : "border-amber-300 bg-amber-50/40"
+          )}
+        >
+          <CardContent className="p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {resultDoc.rule_evaluation_json?.routing_decision === "BLOCKED_IN_QUARANTINE_ZONE" ? (
+                  <ShieldAlert className="h-5 w-5 text-rose-600" />
+                ) : resultDoc.status === "APPROVED" ? (
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                ) : (
+                  <AlertTriangle className="h-5 w-5 text-amber-600" />
+                )}
+                <h3 className="font-bold text-slate-900">
+                  Decision: {resultDoc.rule_evaluation_json?.routing_decision || resultDoc.status}
+                </h3>
+              </div>
+              <Badge
+                variant={
+                  resultDoc.rule_evaluation_json?.routing_decision === "BLOCKED_IN_QUARANTINE_ZONE"
+                    ? "danger"
+                    : resultDoc.status === "APPROVED"
+                    ? "success"
+                    : "warning"
+                }
+              >
+                {resultDoc.status} • {Math.round(resultDoc.confidence_score * 100)}% OCR conf
+              </Badge>
+            </div>
+
+            <ul className="space-y-1 text-sm text-slate-700 list-disc pl-5">
+              {(resultDoc.rule_evaluation_json?.actions_taken || []).map((act, idx) => (
+                <li key={idx}>{act}</li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Link href={`/ocr-review?docId=${resultDoc.id}`}>
+                <Button size="sm">Open in Split-Screen HITL Review</Button>
+              </Link>
+              <Link href="/inventory">
+                <Button variant="outline" size="sm">
+                  View Updated Inventory
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

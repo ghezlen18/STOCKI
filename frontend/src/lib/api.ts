@@ -1,0 +1,243 @@
+import {
+  AuditLog,
+  AuthUser,
+  DashboardSummary,
+  ExtractedDocData,
+  Item,
+  LoginResponse,
+  OCRConfig,
+  OCRDocType,
+  OCRDocument,
+  OCRSelfTestResult,
+  PaymentStatus,
+  PurchaseOrder,
+  Role,
+  StockBatch,
+  Supplier,
+  SupplierInvoice,
+  SystemRule,
+  Warehouse,
+  WarehouseType,
+} from "./types";
+
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+const TOKEN_KEY = "holistic_erp_token";
+
+export function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
+  const headers = new Headers(init?.headers || {});
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers,
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (body?.detail) message = String(body.detail);
+    } catch {
+      const txt = await res.text().catch(() => "");
+      if (txt) message = txt;
+    }
+    throw new Error(message);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  // Auth & RBAC
+  login: (email: string, password: string) =>
+    apiFetch<LoginResponse>("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    }),
+  getMe: () => apiFetch<AuthUser>("/api/auth/me"),
+  listRoles: () => apiFetch<Role[]>("/api/auth/roles"),
+  listUsers: () => apiFetch<AuthUser[]>("/api/auth/users"),
+  createUser: (payload: {
+    email: string;
+    full_name: string;
+    department: string;
+    password: string;
+    role_id: number;
+  }) =>
+    apiFetch<AuthUser>("/api/auth/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateUser: (
+    userId: number,
+    payload: {
+      full_name?: string;
+      department?: string;
+      role_id?: number;
+      is_active?: boolean;
+      password?: string;
+    }
+  ) =>
+    apiFetch<AuthUser>(`/api/auth/users/${userId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  // Audit Trail
+  listAuditLogs: (params?: { action?: string; entity_type?: string; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.action) qs.set("action", params.action);
+    if (params?.entity_type) qs.set("entity_type", params.entity_type);
+    if (params?.search) qs.set("search", params.search);
+    const q = qs.toString();
+    return apiFetch<AuditLog[]>(`/api/audit/logs${q ? `?${q}` : ""}`);
+  },
+
+  // Dashboard
+  getDashboard: () => apiFetch<DashboardSummary>("/api/dashboard/summary"),
+
+  // Procurement & OCR
+  listPOs: () => apiFetch<PurchaseOrder[]>("/api/procurement/purchase-orders"),
+  createPO: (payload: {
+    po_number: string;
+    supplier_id: number;
+    currency: string;
+    expected_delivery_date?: string;
+    notes?: string;
+    items: Array<{ item_id: number; ordered_quantity: number; unit_price: number }>;
+  }) =>
+    apiFetch<PurchaseOrder>("/api/procurement/purchase-orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  uploadDocument: async (formData: FormData): Promise<OCRDocument> => {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/api/procurement/upload`, {
+      method: "POST",
+      headers,
+      body: formData,
+    });
+    if (!res.ok) {
+      let msg = `Upload failed (${res.status})`;
+      try {
+        const j = await res.json();
+        if (j?.detail) msg = String(j.detail);
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    return res.json();
+  },
+
+  listDocuments: (status?: string) =>
+    apiFetch<OCRDocument[]>(
+      status ? `/api/procurement/documents?status=${status}` : "/api/procurement/documents"
+    ),
+  getDocument: (id: number) => apiFetch<OCRDocument>(`/api/procurement/documents/${id}`),
+  getDocumentFileUrl: (id: number) => {
+    const token = getStoredToken();
+    return `${API_BASE}/api/procurement/documents/${id}/file${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+  },
+
+  reviewDocument: (
+    id: number,
+    payload: {
+      action: "APPROVE" | "REJECT";
+      extracted_json: ExtractedDocData;
+      po_id?: number | null;
+      reviewed_by: string;
+      review_notes?: string;
+      force_override_discrepancy?: boolean;
+    }
+  ) =>
+    apiFetch<OCRDocument>(`/api/procurement/documents/${id}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  // Inventory
+  listWarehouses: () => apiFetch<Warehouse[]>("/api/inventory/warehouses"),
+  listBatches: (warehouseType?: WarehouseType | "ALL") =>
+    apiFetch<StockBatch[]>(
+      warehouseType && warehouseType !== "ALL"
+        ? `/api/inventory/batches?warehouse_type=${warehouseType}`
+        : "/api/inventory/batches"
+    ),
+  batchDisposition: (
+    batchId: number,
+    payload: { action: "RELEASE" | "RECYCLE" | "DESTROY"; performed_by: string; notes?: string }
+  ) =>
+    apiFetch<StockBatch>(`/api/inventory/batches/${batchId}/disposition`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  // Finance
+  listInvoices: () => apiFetch<SupplierInvoice[]>("/api/finance/invoices"),
+  updateInvoicePayment: (id: number, payment_status: PaymentStatus, notes?: string) =>
+    apiFetch<SupplierInvoice>(`/api/finance/invoices/${id}/payment`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payment_status, notes }),
+    }),
+
+  // Master Data & Configurable Rules
+  listSuppliers: () => apiFetch<Supplier[]>("/api/master/suppliers"),
+  listItems: () => apiFetch<Item[]>("/api/master/items"),
+  listRules: () => apiFetch<SystemRule[]>("/api/master/rules"),
+  updateRule: (id: number, value: string, is_active?: boolean) =>
+    apiFetch<SystemRule>(`/api/master/rules/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value, is_active }),
+    }),
+  getOcrConfig: () => apiFetch<OCRConfig>("/api/master/ocr-config"),
+  updateOcrConfig: (payload: {
+    provider: string;
+    model?: string;
+    base_url?: string;
+    api_key?: string;
+  }) =>
+    apiFetch<OCRConfig>("/api/master/ocr-config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  testOcrConfig: () =>
+    apiFetch<OCRSelfTestResult>("/api/master/ocr-config/test", {
+      method: "POST",
+    }),
+};
+
+export const DOC_TYPE_LABELS: Record<OCRDocType, string> = {
+  DELIVERY_NOTE: "Delivery Note",
+  INVOICE: "Supplier Invoice",
+  COA: "Certificate of Analysis (COA)",
+  CUSTOMS: "Customs Declaration",
+};

@@ -1,0 +1,372 @@
+from datetime import date, datetime
+from typing import Any, Optional
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import (
+    ConformityStatus,
+    InvoiceMatchStatus,
+    ItemCategory,
+    OCRDocType,
+    OCRStatus,
+    POStatus,
+    PaymentStatus,
+    TransferReason,
+    WarehouseType,
+)
+
+
+# ---------------------------------------------------------------------------
+# Master Data Schemas
+# ---------------------------------------------------------------------------
+
+class SystemRuleRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    rule_key: str
+    category: str
+    label: str
+    value: str
+    value_type: str
+    description: Optional[str] = None
+    is_active: bool
+
+
+class SystemRuleUpdate(BaseModel):
+    value: str
+    is_active: Optional[bool] = None
+
+
+class OCRConfigRead(BaseModel):
+    provider: str
+    model: str
+    base_url: str
+    has_api_key: bool
+    api_key_masked: Optional[str] = None
+    readiness: dict[str, Any] = {}
+
+
+class OCRConfigUpdate(BaseModel):
+    provider: str
+    model: Optional[str] = None
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None  # Omit or empty to keep existing; pass "__CLEAR__" to remove
+
+
+class OCRSelfTestResult(BaseModel):
+    provider_used: str
+    extraction_mode: str
+    confidence_score: float
+    latency_ms: int
+    warnings: list[str] = []
+    sample_file: str
+    extracted_preview: dict[str, Any] = {}
+
+
+class SupplierCreate(BaseModel):
+    code: str
+    name: str
+    tax_id: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    country: Optional[str] = None
+    payment_terms_days: int = 30
+
+
+class SupplierRead(SupplierCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    is_active: bool
+
+
+class QualitySpecCreate(BaseModel):
+    parameter_name: str
+    unit: Optional[str] = None
+    min_value: Optional[float] = None
+    max_value: Optional[float] = None
+    is_critical: bool = True
+
+
+class QualitySpecRead(QualitySpecCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    item_id: int
+
+
+class ItemCreate(BaseModel):
+    sku: str
+    name: str
+    category: ItemCategory = ItemCategory.RAW_MATERIAL
+    unit_of_measure: str = "kg"
+    standard_unit_price: float = 0.0
+    min_brix: Optional[float] = None
+    max_brix: Optional[float] = None
+    min_ph: Optional[float] = None
+    max_ph: Optional[float] = None
+    max_moisture: Optional[float] = None
+    shelf_life_days: int = 180
+    requires_coa: bool = True
+
+
+class ItemRead(ItemCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    quality_specs: list[QualitySpecRead] = []
+
+
+class WarehouseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    code: str
+    name: str
+    warehouse_type: WarehouseType
+    location: Optional[str] = None
+    capacity_units: Optional[float] = None
+    is_active: bool
+
+
+# ---------------------------------------------------------------------------
+# Procurement & PO Schemas
+# ---------------------------------------------------------------------------
+
+class POItemCreate(BaseModel):
+    item_id: int
+    ordered_quantity: float
+    unit_price: float
+
+
+class POItemRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    item_id: int
+    ordered_quantity: float
+    received_quantity: float
+    unit_price: float
+    item: Optional[ItemRead] = None
+
+
+class PurchaseOrderCreate(BaseModel):
+    po_number: str
+    supplier_id: int
+    order_date: Optional[date] = None
+    expected_delivery_date: Optional[date] = None
+    currency: str = "EUR"
+    notes: Optional[str] = None
+    items: list[POItemCreate] = Field(default_factory=list)
+
+
+class PurchaseOrderRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    po_number: str
+    supplier_id: int
+    order_date: date
+    expected_delivery_date: Optional[date] = None
+    currency: str
+    total_amount: float
+    status: POStatus
+    notes: Optional[str] = None
+    supplier: Optional[SupplierRead] = None
+    items: list[POItemRead] = []
+
+
+# ---------------------------------------------------------------------------
+# OCR & HITL Review Schemas
+# ---------------------------------------------------------------------------
+
+class OCRDocumentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    po_id: Optional[int] = None
+    po_number: Optional[str] = None
+    doc_type: OCRDocType
+    original_filename: str
+    file_path: str
+    mime_type: str
+    ocr_provider: str
+    extracted_json: dict[str, Any] = {}
+    rule_evaluation_json: dict[str, Any] = {}
+    confidence_score: float
+    status: OCRStatus
+    uploaded_by: Optional[str] = None
+    reviewed_by: Optional[str] = None
+    review_notes: Optional[str] = None
+    created_at: datetime
+    processed_at: Optional[datetime] = None
+
+
+class OCRReviewRequest(BaseModel):
+    action: str = Field(..., pattern="^(APPROVE|REJECT)$")
+    extracted_json: dict[str, Any]
+    po_id: Optional[int] = None
+    reviewed_by: str = "QA Operator"
+    review_notes: Optional[str] = None
+    force_override_discrepancy: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Inventory, Batches & Transfers Schemas
+# ---------------------------------------------------------------------------
+
+class StockTransferRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    batch_id: int
+    from_warehouse_id: Optional[int] = None
+    to_warehouse_id: Optional[int] = None
+    quantity: float
+    reason: TransferReason
+    performed_by: str
+    notes: Optional[str] = None
+    created_at: datetime
+
+
+class LabResultRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    parameter_name: str
+    measured_value: float
+    min_threshold: Optional[float] = None
+    max_threshold: Optional[float] = None
+    is_within_spec: bool
+    tested_at: datetime
+
+
+class StockBatchRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    lot_number: str
+    item_id: int
+    warehouse_id: int
+    po_id: Optional[int] = None
+    ocr_document_id: Optional[int] = None
+    quantity: float
+    received_date: date
+    expiry_date: date
+    days_until_expiry: int = 0
+    conformity_status: ConformityStatus
+    block_reason: Optional[str] = None
+    item: Optional[ItemRead] = None
+    warehouse: Optional[WarehouseRead] = None
+    lab_results: list[LabResultRead] = []
+    transfers: list[StockTransferRead] = []
+
+
+class BatchDispositionRequest(BaseModel):
+    action: str = Field(..., pattern="^(RELEASE|RECYCLE|DESTROY)$")
+    performed_by: str = "Quality Manager"
+    notes: Optional[str] = None
+
+
+# ---------------------------------------------------------------------------
+# Finance Schemas
+# ---------------------------------------------------------------------------
+
+class SupplierInvoiceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    invoice_number: str
+    po_id: int
+    po_number: Optional[str] = None
+    supplier_name: Optional[str] = None
+    ocr_document_id: Optional[int] = None
+    invoice_date: date
+    due_date: Optional[date] = None
+    subtotal_amount: float
+    tax_amount: float
+    total_amount: float
+    match_status: InvoiceMatchStatus
+    payment_status: PaymentStatus
+    discrepancy_details: Optional[dict[str, Any]] = None
+    created_at: datetime
+
+
+class InvoicePaymentAction(BaseModel):
+    payment_status: PaymentStatus
+    notes: Optional[str] = None
+
+
+# ---------------------------------------------------------------------------
+# Auth, RBAC & Audit Trail Schemas
+# ---------------------------------------------------------------------------
+
+class RoleRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    description: Optional[str] = None
+    permissions: dict[str, Any] = {}
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    email: str
+    full_name: str
+    department: str
+    is_active: bool
+    role_id: Optional[int] = None
+    role: Optional[RoleRead] = None
+
+
+class UserCreate(BaseModel):
+    email: str
+    full_name: str
+    department: str
+    password: str
+    role_id: int
+
+
+class UserUpdate(BaseModel):
+    full_name: Optional[str] = None
+    department: Optional[str] = None
+    role_id: Optional[int] = None
+    is_active: Optional[bool] = None
+    password: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserRead
+
+
+class AuditLogRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    user_id: Optional[int] = None
+    actor_name: str
+    actor_role: str
+    department: str
+    action: str
+    entity_type: str
+    entity_id: Optional[str] = None
+    summary: str
+    details: dict[str, Any] = {}
+    created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Dashboard KPI Schema
+# ---------------------------------------------------------------------------
+
+class DashboardSummary(BaseModel):
+    pending_pos: int
+    total_pos: int
+    blocked_batches: int
+    total_active_batches: int
+    expiring_soon_batches: int
+    ocr_total_documents: int
+    ocr_needs_review: int
+    ocr_automation_rate: float
+    avg_ocr_confidence: float
+    invoices_pending_approval: int
+    invoices_matched: int
+    invoices_discrepancy: int
+    total_inventory_value: float
+    recent_documents: list[OCRDocumentRead] = []
+    blocked_batch_alerts: list[StockBatchRead] = []
