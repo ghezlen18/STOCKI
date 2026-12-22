@@ -1,4 +1,4 @@
-# Holistic Web-Based ERP — Architecture & UML Diagrams
+# MRIGLA ERP (مريڨلة ERP) — Architecture & UML Diagrams
 
 This document provides **Mermaid** and **PlantUML** versions of the core UML diagrams for engineering documentation and academic reports.
 
@@ -144,7 +144,7 @@ sequenceDiagram
 ### PlantUML Format
 ```plantuml
 @startuml
-title Holistic ERP — Microservice & Real-Time OCR Interaction (Sequence Diagram)
+title MRIGLA ERP — Microservice & Real-Time OCR Interaction (Sequence Diagram)
 
 actor "Dock / Lab Staff" as Staff
 participant "Next.js PWA UI" as UI

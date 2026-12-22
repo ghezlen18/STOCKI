@@ -1,6 +1,6 @@
-# Holistic Web-Based ERP with OCR-Automated Procurement
+# MRIGLA ERP (مريڨلة ERP) — OCR-Automated Procurement & Quality Governance
 
-An industry-agnostic, production-ready Web ERP & PWA integrating **Asynchronous OCR Document Ingestion**, a **Configurable Decision Rules Engine** (3-Way Matching & COA Quality Gate), **Human-in-the-Loop (HITL) Split-Screen Verification**, **FEFO Inventory & Blocking Zone Traceability**, and **Finance Accounts Payable**.
+An industry-agnostic, production-ready Web ERP & PWA (**MRIGLA** — Algerian Darija for *"all sorted, squared away & compliant"*) integrating **Offline PaddleOCR / Vision AI Document Ingestion**, a **Configurable Decision Rules Engine** (3-Way Matching & COA Quality Gate), **Human-in-the-Loop (HITL) Split-Screen Verification**, **FEFO Inventory & Blocking Zone Traceability**, **Department RBAC & Compliance Audit Trail**, **Executive Analytics & Supplier Quality Scorecard**, and **EN / FR / عربي (RTL)** localization.
 
 ## Project Structure
 
