@@ -55,10 +55,14 @@ class OCRResult:
 
 def check_provider_readiness(cfg: OCRRuntimeConfig) -> dict[str, Any]:
     has_key = bool(cfg.api_key and cfg.api_key.strip())
-    paddle_ok = importlib.util.find_spec("paddleocr") is not None
+    rapid_ok = importlib.util.find_spec("rapidocr_onnxruntime") is not None
+    paddle_ok = rapid_ok or importlib.util.find_spec("paddleocr") is not None
     docling_ok = importlib.util.find_spec("docling") is not None
     return {
-        "hybrid": {"ready": True, "detail": "Uses Vision AI if key configured, else local PDF/image parser"},
+        "hybrid": {
+            "ready": True,
+            "detail": "Uses Vision AI if key configured, else local PaddleOCR / PDF parser",
+        },
         "gemini_vision": {
             "ready": has_key,
             "detail": "Configured with API key" if has_key else "Requires Gemini API key",
@@ -69,7 +73,11 @@ def check_provider_readiness(cfg: OCRRuntimeConfig) -> dict[str, Any]:
         },
         "paddleocr": {
             "ready": paddle_ok,
-            "detail": "paddleocr package installed" if paddle_ok else "Install `paddleocr` in backend venv",
+            "detail": (
+                "PaddleOCR PP-OCRv4 (RapidOCR ONNX) installed & ready offline"
+                if rapid_ok
+                else ("paddleocr package installed" if paddle_ok else "Install `rapidocr-onnxruntime` or `paddleocr`")
+            ),
         },
         "docling": {
             "ready": docling_ok,
@@ -186,7 +194,12 @@ class BaseOCRProvider(abc.ABC):
 
 
 class GeminiVisionProvider(BaseOCRProvider):
-    """Native Google Gemini Vision REST client (supports PNG/JPG/WebP and multi-page PDFs)."""
+    """
+    Native Google Gemini Vision REST client (supports PNG/JPG/WebP and multi-page PDFs).
+    Supports both:
+    - Google AI Studio keys (`AIza...`) via generativelanguage.googleapis.com
+    - Vertex AI Express keys (`AQ....`) via aiplatform.googleapis.com
+    """
 
     name = "gemini_vision"
 
@@ -205,16 +218,21 @@ class GeminiVisionProvider(BaseOCRProvider):
         prepared = preprocess_image(file_path)
         mime = _guess_mime(prepared)
         encoded = base64.b64encode(prepared.read_bytes()).decode("ascii")
-        model = self.cfg.model if self.cfg.model.startswith("gemini") else "gemini-2.0-flash"
+        model = self.cfg.model if self.cfg.model.startswith("gemini") else "gemini-2.5-flash"
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        is_vertex_express = self.cfg.api_key.startswith("AQ.")
+        candidate_models = [model]
+        if model != "gemini-2.5-flash":
+            candidate_models.append("gemini-2.5-flash")
+
         payload = {
             "contents": [
                 {
+                    "role": "user",
                     "parts": [
                         {"text": _build_extraction_prompt(doc_type, po_context)},
-                        {"inline_data": {"mime_type": mime, "data": encoded}},
-                    ]
+                        {"inlineData": {"mimeType": mime, "data": encoded}},
+                    ],
                 }
             ],
             "generationConfig": {
@@ -223,21 +241,35 @@ class GeminiVisionProvider(BaseOCRProvider):
             },
         }
 
-        with httpx.Client(timeout=45.0) as client:
-            resp = client.post(url, params={"key": self.cfg.api_key}, json=payload)
-            resp.raise_for_status()
-            body = resp.json()
-            text = body["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(_strip_json_fences(text))
+        headers = {"x-goog-api-key": self.cfg.api_key, "Content-Type": "application/json"}
+        last_err: Optional[str] = None
 
-        conf = float(parsed.pop("confidence_score", 0.94))
-        return OCRResult(
-            extracted_json=parsed,
-            confidence_score=max(0.0, min(1.0, conf)),
-            provider_name=self.name,
-            extraction_mode="vision_ai",
-            raw_text=text[:2000],
-        )
+        with httpx.Client(timeout=45.0) as client:
+            for m in candidate_models:
+                if is_vertex_express:
+                    url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m}:generateContent"
+                else:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+                resp = client.post(url, headers=headers, json=payload)
+                if resp.status_code == 200:
+                    body = resp.json()
+                    text = body["candidates"][0]["content"]["parts"][0]["text"]
+                    parsed = json.loads(_strip_json_fences(text))
+                    conf = float(parsed.pop("confidence_score", 0.94))
+                    return OCRResult(
+                        extracted_json=parsed,
+                        confidence_score=max(0.0, min(1.0, conf)),
+                        provider_name=self.name,
+                        extraction_mode="vision_ai",
+                        raw_text=text[:2000],
+                    )
+                try:
+                    err_detail = resp.json().get("error", {}).get("message", resp.text[:200])
+                except Exception:
+                    err_detail = resp.text[:200]
+                last_err = f"HTTP {resp.status_code} ({m}): {err_detail}"
+
+        raise RuntimeError(last_err or "Gemini Vision request failed")
 
 
 class VisionLLMProvider(BaseOCRProvider):
@@ -292,7 +324,25 @@ class VisionLLMProvider(BaseOCRProvider):
         )
 
 
+_RAPID_OCR_SINGLETON = None
+
+
+def _get_rapid_ocr():
+    global _RAPID_OCR_SINGLETON
+    if _RAPID_OCR_SINGLETON is None:
+        from rapidocr_onnxruntime import RapidOCR  # type: ignore
+
+        _RAPID_OCR_SINGLETON = RapidOCR()
+    return _RAPID_OCR_SINGLETON
+
+
 class PaddleOCRProvider(BaseOCRProvider):
+    """
+    Local offline PaddleOCR PP-OCRv4 neural OCR provider.
+    Uses `rapidocr-onnxruntime` (fast ONNX-packaged PaddleOCR weights) when available,
+    or falls back to full `paddleocr` package if installed. Also extracts PDF text via pypdf.
+    """
+
     name = "paddleocr"
 
     def extract(
@@ -301,18 +351,56 @@ class PaddleOCRProvider(BaseOCRProvider):
         doc_type: OCRDocType,
         po_context: Optional[dict[str, Any]] = None,
     ) -> OCRResult:
-        from paddleocr import PaddleOCR  # type: ignore
-
-        prepared = preprocess_image(file_path)
-        ocr = PaddleOCR(use_angle_cls=True, lang="en", show_log=False)
-        result = ocr.ocr(str(prepared), cls=True)
+        ext = file_path.suffix.lower()
         lines: list[str] = []
         scores: list[float] = []
-        for page in result or []:
-            for entry in page or []:
-                text, conf = entry[1]
-                lines.append(text)
-                scores.append(float(conf))
+
+        if ext == ".pdf":
+            pdf_txt = extract_pdf_text(file_path)
+            if pdf_txt:
+                structured = _parse_text_to_structured_json(pdf_txt, doc_type, file_path.name, po_context)
+                return OCRResult(
+                    extracted_json=structured,
+                    confidence_score=0.94,
+                    provider_name=self.name,
+                    extraction_mode="local_pdf_ocr",
+                    raw_text=pdf_txt[:2000],
+                )
+        elif ext in {".txt", ".json", ".csv"}:
+            raw_txt = file_path.read_text(encoding="utf-8", errors="ignore")
+            structured = _parse_text_to_structured_json(raw_txt, doc_type, file_path.name, po_context)
+            return OCRResult(
+                extracted_json=structured,
+                confidence_score=0.95,
+                provider_name=self.name,
+                extraction_mode="local_text_parser",
+                raw_text=raw_txt[:2000],
+            )
+
+        prepared = preprocess_image(file_path)
+
+        if importlib.util.find_spec("rapidocr_onnxruntime") is not None:
+            engine = _get_rapid_ocr()
+            result, _elapse = engine(str(prepared))
+            for entry in result or []:
+                # entry = [box, text, score]
+                text = str(entry[1]).strip()
+                conf = float(entry[2])
+                if text:
+                    lines.append(text)
+                    scores.append(conf)
+            mode = "paddleocr_onnx_local"
+        else:
+            from paddleocr import PaddleOCR  # type: ignore
+
+            ocr = PaddleOCR(use_angle_cls=True, lang="en", show_log=False)
+            result = ocr.ocr(str(prepared), cls=True)
+            for page in result or []:
+                for entry in page or []:
+                    text, conf = entry[1]
+                    lines.append(str(text))
+                    scores.append(float(conf))
+            mode = "paddleocr_local"
 
         raw_text = "\n".join(lines)
         avg_conf = round(sum(scores) / len(scores), 4) if scores else 0.72
@@ -321,8 +409,8 @@ class PaddleOCRProvider(BaseOCRProvider):
             extracted_json=structured,
             confidence_score=avg_conf,
             provider_name=self.name,
-            extraction_mode="local_ocr_model",
-            raw_text=raw_text,
+            extraction_mode=mode,
+            raw_text=raw_text[:2000],
         )
 
 
@@ -445,7 +533,8 @@ def _parse_text_to_structured_json(
     }[doc_type]
 
     doc_num = (
-        _find_str(r"(?:Invoice|Document|Delivery|COA|Customs)\s*(?:No|Number|#)[:\s]+([A-Z0-9-]+)", raw_text)
+        _find_str(r"(?:Invoice|Document|Delivery|COA|Customs)\s*(?:No|Number|#)?[:.\s]+([A-Z]{2,5}-[0-9A-Z-]+)", raw_text)
+        or _find_str(r"(?:Invoice|Document|Delivery|COA|Customs)\s*(?:No|Number|#)[:.\s]+([A-Z0-9-]+)", raw_text)
         or f"{prefix}-{today.strftime('%Y%m%d')}-{abs(hash(filename)) % 9000 + 1000}"
     )
 
@@ -496,14 +585,14 @@ def _parse_text_to_structured_json(
     default_shelf_life = 180
     if ctx_items and ctx_items[0].get("shelf_life_days"):
         default_shelf_life = int(ctx_items[0]["shelf_life_days"])
-    expiry_str = _find_str(r"(?:Expiry|Best Before|Exp\. Date)[:\s]+(\d{4}-\d{2}-\d{2})", raw_text) or (
+    expiry_str = _find_str(r"(?:Expiry|Best Before|Exp\.?)\s*(?:Date)?[:.\s]+(\d{4}-\d{2}-\d{2})", raw_text) or (
         today + timedelta(days=default_shelf_life)
     ).isoformat()
 
     coa_metrics: dict[str, float] = {}
-    parsed_brix = _find_float(r"Brix[:\s]*([0-9]+[.,]?[0-9]*)", raw_text)
-    parsed_ph = _find_float(r"pH[:\s]*([0-9]+[.,]?[0-9]*)", raw_text)
-    parsed_moisture = _find_float(r"Moisture[:\s]*([0-9]+[.,]?[0-9]*)", raw_text)
+    parsed_brix = _find_float(r"Brix[^0-9\n]{0,12}([0-9]+[.,]?[0-9]*)", raw_text)
+    parsed_ph = _find_float(r"pH(?:\s+Value)?[^0-9\n]{0,10}([0-9]+[.,]?[0-9]*)", raw_text)
+    parsed_moisture = _find_float(r"Moisture[^0-9\n]{0,10}([0-9]+[.,]?[0-9]*)", raw_text)
 
     if doc_type == OCRDocType.COA or any(v is not None for v in (parsed_brix, parsed_ph, parsed_moisture)):
         primary = ctx_items[0] if ctx_items else {}
@@ -570,7 +659,11 @@ class OCRService:
             return DoclingProvider()
         if self.provider_name == "hybrid":
             if self.cfg.api_key:
-                if self.cfg.model.startswith("gemini") or self.cfg.api_key.startswith("AIza"):
+                if (
+                    self.cfg.model.startswith("gemini")
+                    or self.cfg.api_key.startswith("AIza")
+                    or self.cfg.api_key.startswith("AQ.")
+                ):
                     return GeminiVisionProvider(self.cfg)
                 return VisionLLMProvider(self.cfg)
             return HybridLocalOCRProvider()
@@ -589,13 +682,14 @@ class OCRService:
             res.latency_ms = int((time.perf_counter() - started) * 1000)
             return res
         except Exception as exc:
+            safe_err = re.sub(r"key=[^&\s'\"]+", "key=***", str(exc))
             logger.warning(
                 "Primary OCR provider '%s' failed (%s); falling back to HybridLocalOCRProvider.",
                 provider.name,
-                exc,
+                safe_err,
             )
             fallback = HybridLocalOCRProvider()
             res = fallback.extract(file_path, doc_type, po_context)
             res.latency_ms = int((time.perf_counter() - started) * 1000)
-            res.warnings = [f"Fallback used after {provider.name} error: {exc}"]
+            res.warnings = [f"Fallback used after {provider.name} error: {safe_err}"]
             return res
