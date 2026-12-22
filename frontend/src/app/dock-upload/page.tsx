@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { api, DOC_TYPE_LABELS } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { OCRDocType, OCRDocument, PurchaseOrder } from "@/lib/types";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ const DOC_TYPES: Array<{
 
 export default function DockUploadPage() {
   const { user, allowedDocTypes } = useAuth();
+  const { t } = useLanguage();
   const permittedTypes = allowedDocTypes();
   const visibleDocTypes = DOC_TYPES.filter((d) => permittedTypes.includes(d.type));
 
@@ -220,30 +222,30 @@ export default function DockUploadPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Document Scan &amp; OCR Capture
+            {t("dockTitle")}
           </h1>
           <p className="text-sm text-slate-500">
-            One-tap camera scan or PDF upload for your department — asynchronously extracted &amp; routed by the Rules Engine.
+            {t("dockSubtitle")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {offlineQueueCount > 0 && (
             <Button size="sm" variant="outline" onClick={syncOfflineQueue}>
-              Sync {offlineQueueCount} Queued Scan{offlineQueueCount > 1 ? "s" : ""}
+              Sync {offlineQueueCount}
             </Button>
           )}
-          <Badge variant="info">PWA Offline &amp; Camera Ready</Badge>
+          <Badge variant="info">{t("pwaReady")}</Badge>
         </div>
       </div>
 
       {/* Step 1: Select Document Type */}
       <Card>
         <CardHeader>
-          <CardTitle>1. Document Type</CardTitle>
-          <CardDescription>Select the procurement or lab document you are capturing.</CardDescription>
+          <CardTitle>{t("step1DocType")}</CardTitle>
+          <CardDescription>{t("step1Desc")}</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {visibleDocTypes.map(({ type, label, desc, icon: Icon }) => {
+          {visibleDocTypes.map(({ type, icon: Icon }) => {
             const active = docType === type;
             return (
               <button
@@ -251,15 +253,15 @@ export default function DockUploadPage() {
                 type="button"
                 onClick={() => setDocType(type)}
                 className={cn(
-                  "flex flex-col items-start rounded-xl border p-3.5 text-left transition-all",
+                  "flex flex-col items-start rounded-xl border p-3.5 text-start transition-all",
                   active
                     ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
                     : "border-slate-200 bg-white hover:border-slate-300"
                 )}
               >
                 <Icon className={cn("h-5 w-5 mb-2", active ? "text-blue-600" : "text-slate-400")} />
-                <div className="text-sm font-semibold text-slate-900">{label}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">{desc}</div>
+                <div className="text-sm font-semibold text-slate-900">{t(`doc_${type}`)}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">{t(`doc_${type}_desc`)}</div>
               </button>
             );
           })}
@@ -269,21 +271,19 @@ export default function DockUploadPage() {
       {/* Step 2: Link Purchase Order */}
       <Card>
         <CardHeader>
-          <CardTitle>2. Link Purchase Order</CardTitle>
-          <CardDescription>
-            Choose the target PO for 3-way matching and item quality spec lookup.
-          </CardDescription>
+          <CardTitle>{t("step2LinkPo")}</CardTitle>
+          <CardDescription>{t("step2Desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Purchase Order</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{t("purchaseOrder")}</label>
               <select
                 value={selectedPoId}
                 onChange={(e) => setSelectedPoId(e.target.value)}
                 className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
               >
-                <option value="">Auto-detect from OCR text</option>
+                <option value="">{t("autoDetectPo")}</option>
                 {pos.map((po) => (
                   <option key={po.id} value={po.id}>
                     {po.po_number} — {po.supplier?.name || "Supplier"} ({po.status})
@@ -292,7 +292,7 @@ export default function DockUploadPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Operator / Station</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{t("operatorStation")}</label>
               <input
                 value={uploadedBy}
                 onChange={(e) => setUploadedBy(e.target.value)}
@@ -327,10 +327,8 @@ export default function DockUploadPage() {
       {/* Step 3: Camera Capture or File Upload */}
       <Card>
         <CardHeader>
-          <CardTitle>3. Capture or Upload Scan</CardTitle>
-          <CardDescription>
-            Supports PDF, PNG, JPG, and mobile rear camera capture with automatic contrast &amp; orientation preprocessing.
-          </CardDescription>
+          <CardTitle>{t("step3Capture")}</CardTitle>
+          <CardDescription>{t("step3Desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <input
@@ -357,7 +355,7 @@ export default function DockUploadPage() {
               onClick={() => cameraInputRef.current?.click()}
             >
               <Camera className="h-5 w-5" />
-              Snap Photo with Camera
+              {t("snapCamera")}
             </Button>
             <Button
               type="button"
@@ -367,7 +365,7 @@ export default function DockUploadPage() {
               onClick={() => fileInputRef.current?.click()}
             >
               <FileUp className="h-5 w-5" />
-              Upload PDF / Image File
+              {t("uploadFileBtn")}
             </Button>
           </div>
 
@@ -385,7 +383,7 @@ export default function DockUploadPage() {
                 <div>
                   <div className="text-sm font-semibold text-slate-900">{file.name}</div>
                   <div className="text-xs text-slate-500">
-                    {(file.size / 1024).toFixed(1)} KB • {DOC_TYPE_LABELS[docType]}
+                    {(file.size / 1024).toFixed(1)} KB • {t(`doc_${docType}`)}
                   </div>
                 </div>
               </div>
@@ -397,11 +395,11 @@ export default function DockUploadPage() {
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Running OCR &amp; Rules...
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t("runningOcr")}
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4" /> Process Document
+                    <Sparkles className="h-4 w-4" /> {t("processDocBtn")}
                   </>
                 )}
               </Button>
@@ -411,7 +409,7 @@ export default function DockUploadPage() {
           {/* One-Click Interactive Test Scenarios */}
           <div className="pt-3 border-t border-slate-100">
             <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-              Quick End-to-End Rule Engine Test Scans
+              {t("quickTestTitle")}
             </div>
             <div className="flex flex-wrap gap-2">
               {permittedTypes.includes("DELIVERY_NOTE") && (
@@ -422,7 +420,7 @@ export default function DockUploadPage() {
                   disabled={submitting}
                   onClick={() => runDemoScan("clean_dn")}
                 >
-                  Simulate Conforming Delivery Note → MAIN
+                  {t("simCleanDn")}
                 </Button>
               )}
               {permittedTypes.includes("COA") && (
@@ -433,7 +431,7 @@ export default function DockUploadPage() {
                   disabled={submitting}
                   onClick={() => runDemoScan("fail_coa")}
                 >
-                  Simulate Out-of-Spec COA → BLOCKING ZONE
+                  {t("simFailCoa")}
                 </Button>
               )}
               {permittedTypes.includes("INVOICE") && (
@@ -444,7 +442,7 @@ export default function DockUploadPage() {
                   disabled={submitting}
                   onClick={() => runDemoScan("discrepancy_inv")}
                 >
-                  Simulate +8% Invoice Variance → HITL Review
+                  {t("simDiscrepancyInv")}
                 </Button>
               )}
             </div>
@@ -505,11 +503,11 @@ export default function DockUploadPage() {
 
             <div className="flex flex-wrap gap-2 pt-2">
               <Link href={`/ocr-review?docId=${resultDoc.id}`}>
-                <Button size="sm">Open in Split-Screen HITL Review</Button>
+                <Button size="sm">{t("openSplitHitl")}</Button>
               </Link>
               <Link href="/inventory">
                 <Button variant="outline" size="sm">
-                  View Updated Inventory
+                  {t("viewUpdatedInv")}
                 </Button>
               </Link>
             </div>

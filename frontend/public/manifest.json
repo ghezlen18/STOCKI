@@ -1,7 +1,7 @@
 {
-  "name": "Holistic ERP — OCR Procurement",
-  "short_name": "Holistic ERP",
-  "description": "Industry-agnostic Web ERP with OCR-Automated Procurement, Quality Gate & FEFO Inventory.",
+  "name": "MRIGLA ERP — OCR Procurement & Quality",
+  "short_name": "MRIGLA ERP",
+  "description": "MRIGLA ERP: OCR-Automated Procurement, Quality Gate & FEFO Inventory.",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#f8fafc",

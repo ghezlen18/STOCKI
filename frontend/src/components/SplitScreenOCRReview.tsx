@@ -17,6 +17,7 @@ import {
   Save,
 } from "lucide-react";
 import { api, DOC_TYPE_LABELS } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { ExtractedDocData, OCRDocument, PurchaseOrder } from "@/lib/types";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ import { cn } from "@/lib/utils";
 export function SplitScreenOCRReview() {
   const searchParams = useSearchParams();
   const initialDocId = searchParams.get("docId");
+  const { t } = useLanguage();
 
   const [docs, setDocs] = useState<OCRDocument[]>([]);
   const [pos, setPos] = useState<PurchaseOrder[]>([]);
@@ -178,10 +180,10 @@ export function SplitScreenOCRReview() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            OCR Human-in-the-Loop (HITL) Verification
+            {t("hitlTitle")}
           </h1>
           <p className="text-sm text-slate-500">
-            Compare the original document side-by-side with extracted ERP fields and re-run automated rules.
+            {t("hitlSubtitle")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -190,14 +192,14 @@ export function SplitScreenOCRReview() {
             size="sm"
             onClick={() => setFilter("NEEDS_REVIEW")}
           >
-            Needs Review ({needsReviewCount})
+            {t("needsReviewTab")} ({needsReviewCount})
           </Button>
           <Button
             variant={filter === "ALL" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilter("ALL")}
           >
-            All Documents ({docs.length})
+            {t("allDocsTab")} ({docs.length})
           </Button>
         </div>
       </div>
@@ -332,13 +334,13 @@ export function SplitScreenOCRReview() {
             <CardHeader className="border-b border-slate-100 py-3 px-5 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2 flex-wrap">
-                  Extracted ERP Fields
+                  {t("extractedFieldsTitle")}
                   <Badge
                     variant={
                       activeDoc.confidence_score >= 0.85 ? "success" : "warning"
                     }
                   >
-                    {Math.round(activeDoc.confidence_score * 100)}% OCR Confidence
+                    {Math.round(activeDoc.confidence_score * 100)}% {t("ocrConfidence")}
                   </Badge>
                   <Badge variant="info">{activeDoc.ocr_provider}</Badge>
                 </CardTitle>
@@ -350,7 +352,7 @@ export function SplitScreenOCRReview() {
                 onClick={() => setRawJsonMode((m) => !m)}
               >
                 <Code2 className="h-3.5 w-3.5" />
-                {rawJsonMode ? "Form View" : "Raw JSON"}
+                {rawJsonMode ? t("formViewBtn") : t("rawJsonBtn")}
               </Button>
             </CardHeader>
 
@@ -362,7 +364,7 @@ export function SplitScreenOCRReview() {
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-amber-900 uppercase">
                     <AlertTriangle className="h-4 w-4 text-amber-600" />
-                    Decision Rules Engine Findings
+                    {t("rulesFindingsTitle")}
                   </div>
                   {activeDoc.rule_evaluation_json?.confidence_ok === false && (
                     <div className="text-xs text-amber-900">
@@ -417,14 +419,14 @@ export function SplitScreenOCRReview() {
                   {/* Header Fields Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Document Number</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("documentNumber")}</label>
                       <Input
                         value={String(formJson.document_number || "")}
                         onChange={(e) => updateField("document_number", e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Linked Purchase Order</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("linkedPo")}</label>
                       <select
                         value={linkedPoId}
                         onChange={(e) => {
@@ -434,7 +436,7 @@ export function SplitScreenOCRReview() {
                         }}
                         className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
                       >
-                        <option value="">Unlinked</option>
+                        <option value="">{t("unlinked")}</option>
                         {pos.map((po) => (
                           <option key={po.id} value={po.id}>
                             {po.po_number} ({po.supplier?.name})
@@ -443,14 +445,14 @@ export function SplitScreenOCRReview() {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Lot / Batch Number</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("lotBatchNumber")}</label>
                       <Input
                         value={String(formJson.lot_number || "")}
                         onChange={(e) => updateField("lot_number", e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">FEFO Expiry Date</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("fefoExpiryDate")}</label>
                       <Input
                         type="date"
                         value={String(formJson.expiry_date || "")}
@@ -462,16 +464,16 @@ export function SplitScreenOCRReview() {
                   {/* Line Items Editor */}
                   <div className="space-y-2">
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Extracted Line Items
+                      {t("extractedLinesTitle")}
                     </div>
                     <div className="rounded-lg border border-slate-200 overflow-x-auto">
                       <table className="w-full text-xs">
                         <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                           <tr>
-                            <th className="text-left p-2">SKU</th>
-                            <th className="text-left p-2">Qty</th>
-                            <th className="text-left p-2">Unit Price</th>
-                            <th className="text-right p-2">Line Total</th>
+                            <th className="text-start p-2">SKU</th>
+                            <th className="text-start p-2">{t("quantity")}</th>
+                            <th className="text-start p-2">{t("unitPrice")}</th>
+                            <th className="text-end p-2">{t("lineTotal")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -496,7 +498,7 @@ export function SplitScreenOCRReview() {
                                   className="h-8 text-xs"
                                 />
                               </td>
-                              <td className="p-2 text-right font-mono font-semibold">
+                              <td className="p-2 text-end font-mono font-semibold">
                                 {(Number(li.quantity || 0) * Number(li.unit_price || 0)).toFixed(2)}
                               </td>
                             </tr>
@@ -509,7 +511,7 @@ export function SplitScreenOCRReview() {
                   {/* Financial Totals */}
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Subtotal</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("subtotal")}</label>
                       <Input
                         type="number"
                         step="0.01"
@@ -518,7 +520,7 @@ export function SplitScreenOCRReview() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Tax / VAT</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("taxVat")}</label>
                       <Input
                         type="number"
                         step="0.01"
@@ -527,7 +529,7 @@ export function SplitScreenOCRReview() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Total Amount</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("total")}</label>
                       <Input
                         type="number"
                         step="0.01"
@@ -542,7 +544,7 @@ export function SplitScreenOCRReview() {
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
                         <FlaskConical className="h-4 w-4 text-blue-600" />
-                        COA Laboratory Metrics (Quality Gate)
+                        {t("coaMetricsTitle")}
                       </div>
                       <div className="grid grid-cols-3 gap-3">
                         {["brix", "ph", "moisture"].map((metric) => (
@@ -573,13 +575,12 @@ export function SplitScreenOCRReview() {
               <div className="pt-3 border-t border-slate-200 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Reviewed By</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("reviewedBy")}</label>
                     <Input value={reviewedBy} onChange={(e) => setReviewedBy(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Verification Notes</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("verificationNotes")}</label>
                     <Input
-                      placeholder="e.g., Corrected smudged quantity"
                       value={reviewNotes}
                       onChange={(e) => setReviewNotes(e.target.value)}
                     />
@@ -593,7 +594,7 @@ export function SplitScreenOCRReview() {
                     onChange={(e) => setForceOverride(e.target.checked)}
                     className="rounded border-slate-300 text-blue-600"
                   />
-                  Force override 3-way match variance tolerance (Management sign-off)
+                  {t("forceOverrideLabel")}
                 </label>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -609,7 +610,7 @@ export function SplitScreenOCRReview() {
                     ) : (
                       <Save className="h-4 w-4" />
                     )}
-                    Approve &amp; Run Rules Engine
+                    {t("approveRunRules")}
                   </Button>
                   <Button
                     type="button"
@@ -617,7 +618,7 @@ export function SplitScreenOCRReview() {
                     disabled={submitting}
                     onClick={() => handleSubmitReview("REJECT")}
                   >
-                    <XCircle className="h-4 w-4" /> Reject
+                    <XCircle className="h-4 w-4" /> {t("rejectBtn")}
                   </Button>
                 </div>
               </div>

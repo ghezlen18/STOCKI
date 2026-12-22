@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { OCRConfig, OCRSelfTestResult, SystemRule } from "@/lib/types";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ const OCR_PROVIDERS = [
 ];
 
 export default function RulesPage() {
+  const { t } = useLanguage();
   const [rules, setRules] = useState<SystemRule[]>([]);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [savedId, setSavedId] = useState<number | null>(null);
@@ -126,10 +128,10 @@ export default function RulesPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
           <Sliders className="h-6 w-6 text-blue-600" />
-          Rules Engine &amp; AI OCR Configuration
+          {t("rulesTitle")}
         </h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Configure the active visual OCR extraction engine and database-driven management rules (règles de gestion) without code changes.
+          {t("rulesSubtitle")}
         </p>
       </div>
 
@@ -140,10 +142,10 @@ export default function RulesPage() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Cpu className="h-5 w-5 text-blue-600" />
-                AI OCR Extraction Engine (Gap #1)
+                {t("ocrEngineCardTitle")}
               </CardTitle>
               <CardDescription className="mt-1">
-                Switch between real multimodal Vision AI (Gemini / OpenAI) and local engines (PaddleOCR / Docling / Hybrid).
+                {t("ocrEngineCardDesc")}
               </CardDescription>
             </div>
             {ocrCfg && (
@@ -197,16 +199,16 @@ export default function RulesPage() {
           {/* Model, Endpoint & API Key Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <div>
-              <label className="text-xs font-semibold text-slate-600">Vision Model Name</label>
+              <label className="text-xs font-semibold text-slate-600">{t("visionModelLabel")}</label>
               <Input
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
-                placeholder="gemini-2.0-flash or gpt-4o-mini"
+                placeholder="gemini-2.5-flash / paddleocr-en"
               />
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-600">
-                OpenAI-Compatible Base URL
+                {t("baseUrlLabel")}
               </label>
               <Input
                 value={baseUrl}
@@ -217,13 +219,13 @@ export default function RulesPage() {
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
-                <KeyRound className="h-3 w-3" /> Vision API Key (Gemini / OpenAI)
+                <KeyRound className="h-3 w-3" /> {t("apiKeyLabel")}
               </label>
               <Input
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder={ocrCfg?.has_api_key ? `Saved (${ocrCfg.api_key_masked}) — paste to replace` : "Paste API key for real image OCR"}
+                placeholder={ocrCfg?.has_api_key ? `(${ocrCfg.api_key_masked})` : "AIza... / sk-..."}
               />
             </div>
           </div>
@@ -231,15 +233,15 @@ export default function RulesPage() {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button size="sm" disabled={savingOcr} onClick={() => handleSaveOcr(false)}>
               {savingOcr ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save OCR Engine
+              {t("saveOcrBtn")}
             </Button>
             <Button size="sm" variant="outline" disabled={testingOcr} onClick={handleSelfTest}>
               {testingOcr ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-              Run Live Self-Test on Sample Scan
+              {t("runSelfTestBtn")}
             </Button>
             {ocrCfg?.has_api_key && (
               <Button size="sm" variant="ghost" disabled={savingOcr} onClick={() => handleSaveOcr(true)}>
-                <Trash2 className="h-3.5 w-3.5 text-rose-600" /> Clear API Key
+                <Trash2 className="h-3.5 w-3.5 text-rose-600" /> {t("clearKeyBtn")}
               </Button>
             )}
             {ocrSavedMsg && (
@@ -282,7 +284,7 @@ export default function RulesPage() {
       {/* Section 2: Configurable Business Rules */}
       <div className="space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-          Business Management Rules (Règles de Gestion)
+          {t("businessRulesHeading")}
         </h2>
         {rules.map((rule) => (
           <Card key={rule.id}>
@@ -319,11 +321,11 @@ export default function RulesPage() {
               <Button size="sm" onClick={() => handleSaveRule(rule)}>
                 {savedId === rule.id ? (
                   <>
-                    <CheckCircle2 className="h-4 w-4" /> Saved
+                    <CheckCircle2 className="h-4 w-4" /> {t("saved")}
                   </>
                 ) : (
                   <>
-                    <Save className="h-4 w-4" /> Save Rule
+                    <Save className="h-4 w-4" /> {t("saveRuleBtn")}
                   </>
                 )}
               </Button>

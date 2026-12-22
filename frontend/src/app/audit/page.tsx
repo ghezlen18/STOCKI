@@ -4,12 +4,14 @@ import React, { useEffect, useState } from "react";
 import { Download, History, Printer, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
+import { useLanguage } from "@/context/LanguageContext";
 import { AuditLog } from "@/lib/types";
 import { Badge, Button, Card, CardContent, Input } from "@/components/ui/primitives";
 
 const ENTITY_TYPES = ["", "OCRDocument", "StockBatch", "SupplierInvoice", "PurchaseOrder", "SystemRule", "User"];
 
 export default function AuditTrailPage() {
+  const { t } = useLanguage();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [entityType, setEntityType] = useState("");
   const [search, setSearch] = useState("");
@@ -39,10 +41,10 @@ export default function AuditTrailPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <History className="h-6 w-6 text-blue-600" />
-            Compliance Audit Trail
+            {t("auditTitle")}
           </h1>
           <p className="text-sm text-slate-500">
-            Immutable activity log across all departments and automated Decision Rules Engine events (Admin &amp; Chef de Département).
+            {t("auditSubtitle")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -66,15 +68,15 @@ export default function AuditTrailPage() {
               )
             }
           >
-            <Download className="h-3.5 w-3.5" /> CSV
+            <Download className="h-3.5 w-3.5" /> {t("exportCsv")}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() =>
               printReport(
-                "Compliance Audit Trail Report",
-                ["Timestamp", "Actor (Role)", "Action", "Entity", "Summary"],
+                t("auditTitle"),
+                [t("colTimestamp"), t("colActorDept"), t("colAction"), t("colEntity"), t("colSummary")],
                 logs.map((l) => [
                   new Date(l.created_at).toLocaleString(),
                   `${l.actor_name} (${l.actor_role})`,
@@ -85,10 +87,10 @@ export default function AuditTrailPage() {
               )
             }
           >
-            <Printer className="h-3.5 w-3.5" /> Print PDF
+            <Printer className="h-3.5 w-3.5" /> {t("printPdf")}
           </Button>
           <Button variant="outline" size="sm" onClick={load}>
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="h-3.5 w-3.5" /> {t("refresh")}
           </Button>
         </div>
       </div>
@@ -97,13 +99,13 @@ export default function AuditTrailPage() {
       <Card>
         <CardContent className="p-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="h-4 w-4 text-slate-400 absolute start-3 top-2.5" />
             <Input
-              placeholder="Search actor, summary, lot number, or PO..."
+              placeholder={t("searchAuditPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && load()}
-              className="pl-9"
+              className="ps-9"
             />
           </div>
           <select
@@ -111,7 +113,7 @@ export default function AuditTrailPage() {
             onChange={(e) => setEntityType(e.target.value)}
             className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm"
           >
-            <option value="">All Entities</option>
+            <option value="">{t("allEntities")}</option>
             {ENTITY_TYPES.filter(Boolean).map((et) => (
               <option key={et} value={et}>
                 {et}
@@ -119,7 +121,7 @@ export default function AuditTrailPage() {
             ))}
           </select>
           <Button size="sm" onClick={load}>
-            Filter
+            {t("filter")}
           </Button>
         </CardContent>
       </Card>
@@ -130,11 +132,11 @@ export default function AuditTrailPage() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
-                <th className="text-left px-4 py-3">Timestamp</th>
-                <th className="text-left px-4 py-3">Actor &amp; Department</th>
-                <th className="text-left px-4 py-3">Action</th>
-                <th className="text-left px-4 py-3">Entity</th>
-                <th className="text-left px-4 py-3">Event Summary</th>
+                <th className="text-start px-4 py-3">{t("colTimestamp")}</th>
+                <th className="text-start px-4 py-3">{t("colActorDept")}</th>
+                <th className="text-start px-4 py-3">{t("colAction")}</th>
+                <th className="text-start px-4 py-3">{t("colEntity")}</th>
+                <th className="text-start px-4 py-3">{t("colSummary")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

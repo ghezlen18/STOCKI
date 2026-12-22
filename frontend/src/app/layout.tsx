@@ -5,14 +5,14 @@ import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Holistic ERP — OCR-Automated Procurement",
+  title: "MRIGLA ERP — OCR-Automated Procurement & Quality Control",
   description:
-    "Industry-agnostic Web ERP with OCR-Automated Procurement, 3-Way Matching, Quality Gate & FEFO Inventory.",
+    "MRIGLA ERP: Industry-agnostic Web ERP with OCR-Automated Procurement, 3-Way Matching, Quality Gate & FEFO Inventory.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Holistic ERP",
+    title: "MRIGLA ERP",
   },
 };
 

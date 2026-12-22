@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
+import { useLanguage } from "@/context/LanguageContext";
 import { Item, PurchaseOrder, Supplier, Warehouse, WarehouseType } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
@@ -23,6 +24,7 @@ import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitl
 type TabKey = "pos" | "suppliers" | "items" | "warehouses";
 
 export default function ProcurementPage() {
+  const { t } = useLanguage();
   const [tab, setTab] = useState<TabKey>("pos");
   const [pos, setPos] = useState<PurchaseOrder[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -274,23 +276,23 @@ export default function ProcurementPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Procurement &amp; Master Data Hub
+            {t("procTitle")}
           </h1>
           <p className="text-sm text-slate-500">
-            Manage Purchase Orders, Suppliers, Industry-Agnostic Items &amp; Custom Quality Specs, and Warehouses.
+            {t("procSubtitle")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={load}>
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="h-3.5 w-3.5" /> {t("refresh")}
           </Button>
           {tab === "pos" && (
             <>
               <Button variant="outline" size="sm" onClick={exportPOsCsv}>
-                <Download className="h-3.5 w-3.5" /> CSV
+                <Download className="h-3.5 w-3.5" /> {t("exportCsv")}
               </Button>
               <Button variant="outline" size="sm" onClick={printPOs}>
-                <Printer className="h-3.5 w-3.5" /> Print PDF
+                <Printer className="h-3.5 w-3.5" /> {t("printPdf")}
               </Button>
             </>
           )}
@@ -300,16 +302,16 @@ export default function ProcurementPage() {
       {/* Module Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         <Button size="sm" variant={tab === "pos" ? "default" : "outline"} onClick={() => setTab("pos")}>
-          Purchase Orders ({pos.length})
+          {t("tabPOs")} ({pos.length})
         </Button>
         <Button size="sm" variant={tab === "suppliers" ? "default" : "outline"} onClick={() => setTab("suppliers")}>
-          <Building2 className="h-3.5 w-3.5" /> Suppliers ({suppliers.length})
+          <Building2 className="h-3.5 w-3.5" /> {t("tabSuppliers")} ({suppliers.length})
         </Button>
         <Button size="sm" variant={tab === "items" ? "default" : "outline"} onClick={() => setTab("items")}>
-          <Package className="h-3.5 w-3.5" /> Items &amp; Quality Specs ({items.length})
+          <Package className="h-3.5 w-3.5" /> {t("tabItemsSpecs")} ({items.length})
         </Button>
         <Button size="sm" variant={tab === "warehouses" ? "default" : "outline"} onClick={() => setTab("warehouses")}>
-          <WarehouseIcon className="h-3.5 w-3.5" /> Warehouses ({warehouses.length})
+          <WarehouseIcon className="h-3.5 w-3.5" /> {t("tabWarehouses")} ({warehouses.length})
         </Button>
       </div>
 
@@ -324,25 +326,25 @@ export default function ProcurementPage() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setShowCreatePO((v) => !v)}>
-              <Plus className="h-4 w-4" /> New Purchase Order
+              <Plus className="h-4 w-4" /> {t("newPoBtn")}
             </Button>
           </div>
 
           {showCreatePO && (
             <Card className="border-blue-200">
               <CardHeader>
-                <CardTitle>Issue Multi-Line Purchase Order</CardTitle>
-                <CardDescription>Supports multiple raw materials or packaging lines on a single PO.</CardDescription>
+                <CardTitle>{t("issueMultiPoTitle")}</CardTitle>
+                <CardDescription>{t("issueMultiPoDesc")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleCreatePO} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">PO Number</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("poNumber")}</label>
                       <Input value={poNumber} onChange={(e) => setPoNumber(e.target.value)} required />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Supplier</label>
+                      <label className="text-xs font-semibold text-slate-600">{t("colSupplier")}</label>
                       <select
                         value={poSupplierId}
                         onChange={(e) => setPoSupplierId(e.target.value)}
@@ -356,14 +358,14 @@ export default function ProcurementPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600">Notes</label>
-                      <Input value={poNotes} onChange={(e) => setPoNotes(e.target.value)} placeholder="Delivery instructions" />
+                      <label className="text-xs font-semibold text-slate-600">{t("notes")}</label>
+                      <Input value={poNotes} onChange={(e) => setPoNotes(e.target.value)} />
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase text-slate-500">Order Lines</span>
+                      <span className="text-xs font-bold uppercase text-slate-500">{t("orderLines")}</span>
                       <Button
                         type="button"
                         size="sm"
@@ -379,13 +381,13 @@ export default function ProcurementPage() {
                           ])
                         }
                       >
-                        <Plus className="h-3.5 w-3.5" /> Add Line
+                        <Plus className="h-3.5 w-3.5" /> {t("addLine")}
                       </Button>
                     </div>
                     {poLines.map((line, idx) => (
                       <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                         <div className="sm:col-span-6">
-                          <label className="text-[11px] font-semibold text-slate-500">Item</label>
+                          <label className="text-[11px] font-semibold text-slate-500">{t("colItem")}</label>
                           <select
                             value={line.item_id}
                             onChange={(e) => {
@@ -409,7 +411,7 @@ export default function ProcurementPage() {
                           </select>
                         </div>
                         <div className="sm:col-span-3">
-                          <label className="text-[11px] font-semibold text-slate-500">Qty</label>
+                          <label className="text-[11px] font-semibold text-slate-500">{t("quantity")}</label>
                           <Input
                             type="number"
                             step="0.01"
@@ -423,7 +425,7 @@ export default function ProcurementPage() {
                           />
                         </div>
                         <div className="sm:col-span-2">
-                          <label className="text-[11px] font-semibold text-slate-500">Unit Price</label>
+                          <label className="text-[11px] font-semibold text-slate-500">{t("unitPrice")}</label>
                           <Input
                             type="number"
                             step="0.01"
@@ -454,10 +456,10 @@ export default function ProcurementPage() {
 
                   <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => setShowCreatePO(false)}>
-                      Cancel
+                      {t("cancel")}
                     </Button>
                     <Button type="submit" disabled={saving}>
-                      {saving ? "Creating..." : "Create PO"}
+                      {t("createPoBtn")}
                     </Button>
                   </div>
                 </form>
@@ -470,12 +472,12 @@ export default function ProcurementPage() {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="text-left px-4 py-3">PO Number</th>
-                    <th className="text-left px-4 py-3">Supplier</th>
-                    <th className="text-left px-4 py-3">Items (Received / Ordered)</th>
-                    <th className="text-right px-4 py-3">Total</th>
-                    <th className="text-left px-4 py-3">Status</th>
-                    <th className="text-right px-4 py-3">Action</th>
+                    <th className="text-start px-4 py-3">{t("poNumber")}</th>
+                    <th className="text-start px-4 py-3">{t("colSupplier")}</th>
+                    <th className="text-start px-4 py-3">{t("colItemsRecOrd")}</th>
+                    <th className="text-end px-4 py-3">{t("total")}</th>
+                    <th className="text-start px-4 py-3">{t("status")}</th>
+                    <th className="text-end px-4 py-3">{t("actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -495,7 +497,7 @@ export default function ProcurementPage() {
                           </div>
                         ))}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono font-semibold">
+                      <td className="px-4 py-3.5 text-end font-mono font-semibold">
                         {formatCurrency(po.total_amount, po.currency)}
                       </td>
                       <td className="px-4 py-3.5">
@@ -513,10 +515,10 @@ export default function ProcurementPage() {
                           {po.status}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3.5 text-right">
+                      <td className="px-4 py-3.5 text-end">
                         <Link href="/dock-upload">
                           <Button size="sm" variant="outline">
-                            <Camera className="h-3.5 w-3.5" /> Scan Doc
+                            <Camera className="h-3.5 w-3.5" /> {t("scanDocBtn")}
                           </Button>
                         </Link>
                       </td>
@@ -534,40 +536,40 @@ export default function ProcurementPage() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setShowCreateSup((v) => !v)}>
-              <Plus className="h-4 w-4" /> Add Supplier
+              <Plus className="h-4 w-4" /> {t("addSupplierBtn")}
             </Button>
           </div>
 
           {showCreateSup && (
             <Card className="border-blue-200">
               <CardHeader>
-                <CardTitle>Register New Supplier</CardTitle>
+                <CardTitle>{t("regSupplierTitle")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleCreateSupplier} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Supplier Code</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("supCode")}</label>
                     <Input value={supCode} onChange={(e) => setSupCode(e.target.value)} placeholder="SUP-004" required />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Company Name</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("companyName")}</label>
                     <Input value={supName} onChange={(e) => setSupName(e.target.value)} required />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Email</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("corporateEmail")}</label>
                     <Input type="email" value={supEmail} onChange={(e) => setSupEmail(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Country</label>
-                    <Input value={supCountry} onChange={(e) => setSupCountry(e.target.value)} placeholder="Morocco" />
+                    <label className="text-xs font-semibold text-slate-600">{t("country")}</label>
+                    <Input value={supCountry} onChange={(e) => setSupCountry(e.target.value)} placeholder="Algeria" />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Payment Terms (Days)</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("paymentTerms")}</label>
                     <Input type="number" value={supTerms} onChange={(e) => setSupTerms(e.target.value)} />
                   </div>
                   <div className="flex items-end gap-2">
-                    <Button type="submit" disabled={saving}>Save Supplier</Button>
-                    <Button type="button" variant="outline" onClick={() => setShowCreateSup(false)}>Cancel</Button>
+                    <Button type="submit" disabled={saving}>{t("saveSupplierBtn")}</Button>
+                    <Button type="button" variant="outline" onClick={() => setShowCreateSup(false)}>{t("cancel")}</Button>
                   </div>
                 </form>
               </CardContent>
@@ -579,12 +581,12 @@ export default function ProcurementPage() {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="text-left px-4 py-3">Code</th>
-                    <th className="text-left px-4 py-3">Name</th>
-                    <th className="text-left px-4 py-3">Contact</th>
-                    <th className="text-left px-4 py-3">Country</th>
-                    <th className="text-right px-4 py-3">Payment Terms</th>
-                    <th className="text-left px-4 py-3">Status</th>
+                    <th className="text-start px-4 py-3">{t("supCode")}</th>
+                    <th className="text-start px-4 py-3">{t("companyName")}</th>
+                    <th className="text-start px-4 py-3">{t("corporateEmail")}</th>
+                    <th className="text-start px-4 py-3">{t("country")}</th>
+                    <th className="text-end px-4 py-3">{t("paymentTerms")}</th>
+                    <th className="text-start px-4 py-3">{t("status")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -594,7 +596,7 @@ export default function ProcurementPage() {
                       <td className="px-4 py-3 font-semibold text-slate-900">{s.name}</td>
                       <td className="px-4 py-3 text-xs text-slate-600">{s.email || "—"}</td>
                       <td className="px-4 py-3 text-xs text-slate-600">{s.country || "—"}</td>
-                      <td className="px-4 py-3 text-right font-mono text-xs">{s.payment_terms_days} days</td>
+                      <td className="px-4 py-3 text-end font-mono text-xs">{s.payment_terms_days}d</td>
                       <td className="px-4 py-3">
                         <Badge variant={s.is_active ? "success" : "neutral"}>
                           {s.is_active ? "ACTIVE" : "INACTIVE"}
@@ -614,15 +616,15 @@ export default function ProcurementPage() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setShowCreateItem((v) => !v)}>
-              <Plus className="h-4 w-4" /> Add Master Item
+              <Plus className="h-4 w-4" /> {t("addItemBtn")}
             </Button>
           </div>
 
           {showCreateItem && (
             <Card className="border-blue-200">
               <CardHeader>
-                <CardTitle>Create Raw Material / Packaging Item</CardTitle>
-                <CardDescription>Define standard pricing, reorder threshold, and built-in COA specs.</CardDescription>
+                <CardTitle>{t("createItemTitle")}</CardTitle>
+                <CardDescription>{t("createItemDesc")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleCreateItem} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -631,11 +633,11 @@ export default function ProcurementPage() {
                     <Input value={itemSku} onChange={(e) => setItemSku(e.target.value)} placeholder="RM-SUGAR-05" required />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="text-xs font-semibold text-slate-600">Item Name</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("itemName")}</label>
                     <Input value={itemName} onChange={(e) => setItemName(e.target.value)} required />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Category</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("category")}</label>
                     <select
                       value={itemCategory}
                       onChange={(e) => setItemCategory(e.target.value)}
@@ -648,19 +650,19 @@ export default function ProcurementPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Unit (UoM)</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("uom")}</label>
                     <Input value={itemUom} onChange={(e) => setItemUom(e.target.value)} required />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Std Unit Price (€)</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("stdPrice")}</label>
                     <Input type="number" step="0.01" value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Shelf Life (Days)</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("shelfLifeDays")}</label>
                     <Input type="number" value={itemShelfLife} onChange={(e) => setItemShelfLife(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Min Stock Alert</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("minStockAlert")}</label>
                     <Input type="number" value={itemMinStock} onChange={(e) => setItemMinStock(e.target.value)} />
                   </div>
                   <div>
@@ -682,8 +684,8 @@ export default function ProcurementPage() {
                     <Input type="number" step="0.1" value={itemMaxMoisture} onChange={(e) => setItemMaxMoisture(e.target.value)} />
                   </div>
                   <div className="flex items-end gap-2">
-                    <Button type="submit" disabled={saving}>Save Item</Button>
-                    <Button type="button" variant="outline" onClick={() => setShowCreateItem(false)}>Cancel</Button>
+                    <Button type="submit" disabled={saving}>{t("saveItemBtn")}</Button>
+                    <Button type="button" variant="outline" onClick={() => setShowCreateItem(false)}>{t("cancel")}</Button>
                   </div>
                 </form>
               </CardContent>
@@ -696,21 +698,19 @@ export default function ProcurementPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <FlaskConical className="h-4 w-4 text-indigo-600" />
-                  Add Industry-Agnostic Quality Spec Parameter
+                  {t("addCustomSpecTitle")}
                 </CardTitle>
-                <CardDescription>
-                  Add any custom COA parameter (e.g., viscosity, purity, gsm, density, fat_content) enforced automatically by the Quality Gate.
-                </CardDescription>
+                <CardDescription>{t("addCustomSpecDesc")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleAddCustomSpec} className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                  <Input placeholder="Parameter (e.g. purity)" value={specParam} onChange={(e) => setSpecParam(e.target.value)} required />
-                  <Input placeholder="Unit (%, cP, gsm)" value={specUnit} onChange={(e) => setSpecUnit(e.target.value)} />
-                  <Input type="number" step="0.01" placeholder="Min Value" value={specMin} onChange={(e) => setSpecMin(e.target.value)} />
-                  <Input type="number" step="0.01" placeholder="Max Value" value={specMax} onChange={(e) => setSpecMax(e.target.value)} />
+                  <Input placeholder="purity / viscosity" value={specParam} onChange={(e) => setSpecParam(e.target.value)} required />
+                  <Input placeholder="%, cP, gsm" value={specUnit} onChange={(e) => setSpecUnit(e.target.value)} />
+                  <Input type="number" step="0.01" placeholder="Min" value={specMin} onChange={(e) => setSpecMin(e.target.value)} />
+                  <Input type="number" step="0.01" placeholder="Max" value={specMax} onChange={(e) => setSpecMax(e.target.value)} />
                   <div className="flex gap-2">
-                    <Button type="submit" size="sm" disabled={saving}>Add Spec</Button>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setSpecItemId(null)}>Cancel</Button>
+                    <Button type="submit" size="sm" disabled={saving}>{t("save")}</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setSpecItemId(null)}>{t("cancel")}</Button>
                   </div>
                 </form>
               </CardContent>
@@ -722,11 +722,11 @@ export default function ProcurementPage() {
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 uppercase text-slate-500">
                   <tr>
-                    <th className="text-left px-4 py-3">SKU &amp; Item</th>
-                    <th className="text-left px-4 py-3">Core COA Specs</th>
-                    <th className="text-left px-4 py-3">Custom Quality Specs</th>
-                    <th className="text-right px-4 py-3">Min Stock / Shelf Life</th>
-                    <th className="text-right px-4 py-3">Actions</th>
+                    <th className="text-start px-4 py-3">{t("colItem")}</th>
+                    <th className="text-start px-4 py-3">{t("coreCoaSpecs")}</th>
+                    <th className="text-start px-4 py-3">{t("customSpecs")}</th>
+                    <th className="text-end px-4 py-3">{t("minStockShelf")}</th>
+                    <th className="text-end px-4 py-3">{t("actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -754,23 +754,22 @@ export default function ProcurementPage() {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteSpec(sp.id)}
-                                className="text-indigo-400 hover:text-rose-600 ml-0.5"
-                                title="Remove spec"
+                                className="text-indigo-400 hover:text-rose-600 ms-0.5"
                               >
                                 ×
                               </button>
                             </span>
                           ))}
-                          {it.quality_specs.length === 0 && <span className="text-slate-400">None</span>}
+                          {it.quality_specs.length === 0 && <span className="text-slate-400">—</span>}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">
+                      <td className="px-4 py-3 text-end font-mono">
                         <div>Min: {it.min_stock_level} {it.unit_of_measure}</div>
-                        <div className="text-slate-500">{it.shelf_life_days}d shelf life</div>
+                        <div className="text-slate-500">{it.shelf_life_days}d</div>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-end">
                         <Button size="sm" variant="outline" onClick={() => setSpecItemId(it.id)}>
-                          <FlaskConical className="h-3 w-3" /> + Spec
+                          <FlaskConical className="h-3 w-3" /> {t("addSpecBtn")}
                         </Button>
                       </td>
                     </tr>
@@ -787,27 +786,27 @@ export default function ProcurementPage() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setShowCreateWh((v) => !v)}>
-              <Plus className="h-4 w-4" /> Add Warehouse
+              <Plus className="h-4 w-4" /> {t("addWarehouseBtn")}
             </Button>
           </div>
 
           {showCreateWh && (
             <Card className="border-blue-200">
               <CardHeader>
-                <CardTitle>Create Storage Zone / Warehouse</CardTitle>
+                <CardTitle>{t("createWhTitle")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleCreateWarehouse} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Warehouse Code</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("whCode")}</label>
                     <Input value={whCode} onChange={(e) => setWhCode(e.target.value)} placeholder="WH-BUF-02" required />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Name</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("itemName")}</label>
                     <Input value={whName} onChange={(e) => setWhName(e.target.value)} required />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Type</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("whType")}</label>
                     <select
                       value={whType}
                       onChange={(e) => setWhType(e.target.value as WarehouseType)}
@@ -819,16 +818,16 @@ export default function ProcurementPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Location</label>
-                    <Input value={whLocation} onChange={(e) => setWhLocation(e.target.value)} placeholder="Dock South" />
+                    <label className="text-xs font-semibold text-slate-600">{t("whLocation")}</label>
+                    <Input value={whLocation} onChange={(e) => setWhLocation(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Capacity Units</label>
+                    <label className="text-xs font-semibold text-slate-600">{t("whCapacity")}</label>
                     <Input type="number" value={whCapacity} onChange={(e) => setWhCapacity(e.target.value)} />
                   </div>
                   <div className="flex items-end gap-2">
-                    <Button type="submit" disabled={saving}>Save Warehouse</Button>
-                    <Button type="button" variant="outline" onClick={() => setShowCreateWh(false)}>Cancel</Button>
+                    <Button type="submit" disabled={saving}>{t("saveWhBtn")}</Button>
+                    <Button type="button" variant="outline" onClick={() => setShowCreateWh(false)}>{t("cancel")}</Button>
                   </div>
                 </form>
               </CardContent>

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, Plus, RefreshCw, Shield, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { AuthUser, Role } from "@/lib/types";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
@@ -19,6 +20,7 @@ const PERMISSION_COLUMNS = [
 ];
 
 export default function UsersPage() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [showNew, setShowNew] = useState(false);
@@ -77,18 +79,18 @@ export default function UsersPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <Users className="h-6 w-6 text-blue-600" />
-            Users &amp; Department Privileges
+            {t("usersTitle")}
           </h1>
           <p className="text-sm text-slate-500">
-            Manage department accounts and verify the RBAC privilege matrix (Admin only).
+            {t("usersSubtitle")}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={load}>
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="h-3.5 w-3.5" /> {t("refresh")}
           </Button>
           <Button size="sm" onClick={() => setShowNew((v) => !v)}>
-            <Plus className="h-4 w-4" /> Add Department User
+            <Plus className="h-4 w-4" /> {t("addUserBtn")}
           </Button>
         </div>
       </div>
@@ -96,25 +98,25 @@ export default function UsersPage() {
       {showNew && (
         <Card className="border-blue-200">
           <CardHeader>
-            <CardTitle>Create New Department Account</CardTitle>
-            <CardDescription>Assign a user to a specific department role.</CardDescription>
+            <CardTitle>{t("createUserTitle")}</CardTitle>
+            <CardDescription>{t("createUserDesc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleCreateUser} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-600">Full Name</label>
+                <label className="text-xs font-semibold text-slate-600">{t("fullName")}</label>
                 <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Email</label>
+                <label className="text-xs font-semibold text-slate-600">{t("corporateEmail")}</label>
                 <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Department Name</label>
+                <label className="text-xs font-semibold text-slate-600">{t("departmentName")}</label>
                 <Input value={department} onChange={(e) => setDepartment(e.target.value)} required />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Role / Privilege Level</label>
+                <label className="text-xs font-semibold text-slate-600">{t("roleLevel")}</label>
                 <select
                   value={roleId}
                   onChange={(e) => setRoleId(e.target.value)}
@@ -128,13 +130,13 @@ export default function UsersPage() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Temporary Password</label>
+                <label className="text-xs font-semibold text-slate-600">{t("tempPassword")}</label>
                 <Input value={password} onChange={(e) => setPassword(e.target.value)} required />
               </div>
               <div className="flex items-end gap-2">
-                <Button type="submit">Create Account</Button>
+                <Button type="submit">{t("createAccountBtn")}</Button>
                 <Button type="button" variant="outline" onClick={() => setShowNew(false)}>
-                  Cancel
+                  {t("cancel")}
                 </Button>
               </div>
             </form>
@@ -149,11 +151,11 @@ export default function UsersPage() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
-                <th className="text-left px-4 py-3">User</th>
-                <th className="text-left px-4 py-3">Department</th>
-                <th className="text-left px-4 py-3">Assigned Role</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-right px-4 py-3">Actions</th>
+                <th className="text-start px-4 py-3">{t("colUser")}</th>
+                <th className="text-start px-4 py-3">{t("colDepartment")}</th>
+                <th className="text-start px-4 py-3">{t("colAssignedRole")}</th>
+                <th className="text-start px-4 py-3">{t("status")}</th>
+                <th className="text-end px-4 py-3">{t("actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -182,9 +184,9 @@ export default function UsersPage() {
                       {u.is_active ? "ACTIVE" : "DISABLED"}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-end">
                     <Button size="sm" variant="outline" onClick={() => handleToggleActive(u)}>
-                      {u.is_active ? "Deactivate" : "Reactivate"}
+                      {u.is_active ? t("deactivateBtn") : t("reactivateBtn")}
                     </Button>
                   </td>
                 </tr>
@@ -199,23 +201,21 @@ export default function UsersPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-blue-600" />
-            Department Privilege Matrix
+            {t("privilegeMatrixTitle")}
           </CardTitle>
-          <CardDescription>
-            Enforced at both the FastAPI REST API level (403 Forbidden) and the Next.js UI navigation level.
-          </CardDescription>
+          <CardDescription>{t("privilegeMatrixDesc")}</CardDescription>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-y border-slate-200 uppercase text-slate-500">
               <tr>
-                <th className="text-left px-4 py-2.5">Role</th>
+                <th className="text-start px-4 py-2.5">{t("colAssignedRole")}</th>
                 {PERMISSION_COLUMNS.map((c) => (
                   <th key={c.key} className="text-center px-2 py-2.5">
                     {c.label}
                   </th>
                 ))}
-                <th className="text-left px-4 py-2.5">Allowed OCR Docs</th>
+                <th className="text-start px-4 py-2.5">{t("allowedOcrDocs")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

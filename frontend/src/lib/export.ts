@@ -51,7 +51,7 @@ export function printReport(title: string, headers: string[], rows: Array<Array<
 </head>
 <body>
   <h1>${esc(title)}</h1>
-  <div class="meta">Holistic Web ERP — Generated ${new Date().toLocaleString()}</div>
+  <div class="meta">MRIGLA ERP — Generated ${new Date().toLocaleString()}</div>
   <table>
     <thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
     <tbody>

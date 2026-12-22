@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
+import { useLanguage } from "@/context/LanguageContext";
 import { FEFOConsumeResponse, Item, LowStockAlert, StockBatch, Warehouse, WarehouseType } from "@/lib/types";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils";
 function InventoryContent() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as WarehouseType | "ALL") || "ALL";
+  const { t } = useLanguage();
 
   const [tab, setTab] = useState<WarehouseType | "ALL">(initialTab);
   const [batches, setBatches] = useState<StockBatch[]>([]);
@@ -172,21 +174,21 @@ function InventoryContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            FEFO Inventory &amp; Blocking Zone
+            {t("invTitle")}
           </h1>
           <p className="text-sm text-slate-500">
-            Real-time batch traceability sorted by First Expired, First Out (FEFO), production picking, internal transfers &amp; quarantine disposition.
+            {t("invSubtitle")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => { setShowConsume((v) => !v); setConsumeResult(null); }}>
-            <PackageMinus className="h-4 w-4" /> Issue Stock (FEFO Pick)
+            <PackageMinus className="h-4 w-4" /> {t("issueStockBtn")}
           </Button>
           <Button variant="outline" size="sm" onClick={exportInventoryCsv}>
-            <Download className="h-3.5 w-3.5" /> CSV
+            <Download className="h-3.5 w-3.5" /> {t("exportCsv")}
           </Button>
           <Button variant="outline" size="sm" onClick={printInventory}>
-            <Printer className="h-3.5 w-3.5" /> Print PDF
+            <Printer className="h-3.5 w-3.5" /> {t("printPdf")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => load(tab)}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -206,16 +208,14 @@ function InventoryContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <PackageMinus className="h-4 w-4 text-blue-600" />
-              Issue Stock to Production (Strict FEFO Auto-Picking)
+              {t("fefoPickTitle")}
             </CardTitle>
-            <CardDescription>
-              Automatically picks from the earliest-expiring CONFORMING lots first (skipping BLOCKED batches).
-            </CardDescription>
+            <CardDescription>{t("fefoPickDesc")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <form onSubmit={handleFefoConsume} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
               <div className="sm:col-span-2">
-                <label className="text-xs font-semibold text-slate-600">Item to Consume</label>
+                <label className="text-xs font-semibold text-slate-600">{t("itemToConsume")}</label>
                 <select
                   value={consumeItemId}
                   onChange={(e) => setConsumeItemId(e.target.value)}
@@ -229,19 +229,19 @@ function InventoryContent() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Quantity</label>
+                <label className="text-xs font-semibold text-slate-600">{t("quantity")}</label>
                 <Input type="number" step="0.01" value={consumeQty} onChange={(e) => setConsumeQty(e.target.value)} required />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Work Order Ref</label>
+                <label className="text-xs font-semibold text-slate-600">{t("workOrderRef")}</label>
                 <Input value={consumeRef} onChange={(e) => setConsumeRef(e.target.value)} />
               </div>
               <div className="sm:col-span-4 flex justify-end gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setShowConsume(false)}>
-                  Close
+                  {t("close")}
                 </Button>
                 <Button type="submit" size="sm">
-                  Execute FEFO Pick
+                  {t("execFefoPick")}
                 </Button>
               </div>
             </form>
@@ -273,14 +273,14 @@ function InventoryContent() {
           <CardContent>
             <form onSubmit={handleTransferSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
-                <label className="text-xs font-semibold text-slate-600">Destination Warehouse</label>
+                <label className="text-xs font-semibold text-slate-600">{t("destWarehouse")}</label>
                 <select
                   value={transferToWhId}
                   onChange={(e) => setTransferToWhId(e.target.value)}
                   className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
                   required
                 >
-                  <option value="">Select destination...</option>
+                  <option value="">{t("selectDestination")}</option>
                   {warehouses
                     .filter((w) => w.id !== transferBatch.warehouse_id && w.warehouse_type !== "BLOCKING_ZONE")
                     .map((w) => (
@@ -291,19 +291,19 @@ function InventoryContent() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Quantity (leave blank for full batch)</label>
+                <label className="text-xs font-semibold text-slate-600">{t("quantity")}</label>
                 <Input
                   type="number"
                   step="0.01"
                   max={transferBatch.quantity}
-                  placeholder={`Full (${transferBatch.quantity})`}
+                  placeholder={`(${transferBatch.quantity})`}
                   value={transferQty}
                   onChange={(e) => setTransferQty(e.target.value)}
                 />
               </div>
               <div className="flex gap-2">
-                <Button type="submit" size="sm">Confirm Transfer</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => setTransferBatch(null)}>Cancel</Button>
+                <Button type="submit" size="sm">{t("confirmTransfer")}</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setTransferBatch(null)}>{t("cancel")}</Button>
               </div>
             </form>
           </CardContent>
@@ -315,7 +315,7 @@ function InventoryContent() {
         <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 space-y-2">
           <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
             <TrendingDown className="h-4 w-4 text-amber-600" />
-            Low-Stock Reorder Alerts ({lowStock.length} item{lowStock.length > 1 ? "s" : ""} below minimum threshold)
+            {t("lowStockTitle")} ({lowStock.length})
           </div>
           <div className="flex flex-wrap gap-2">
             {lowStock.map((ls) => (
@@ -338,16 +338,16 @@ function InventoryContent() {
             <ShieldAlert className="h-5 w-5 text-rose-600 shrink-0" />
             <div>
               <div className="text-sm font-bold text-rose-900">
-                {blockedCount} Non-Conforming Batch{blockedCount > 1 ? "es" : ""} Locked in Blocking Zone
+                {blockedCount} — {t("blockedBannerTitle")}
               </div>
               <div className="text-xs text-rose-700">
-                Quarantined automatically by COA Quality Gate. Requires Quality Manager release, recycle, or destruction.
+                {t("blockedBannerDesc")}
               </div>
             </div>
           </div>
           {tab !== "BLOCKING_ZONE" && (
             <Button variant="destructive" size="sm" onClick={() => setTab("BLOCKING_ZONE")}>
-              Filter Blocking Zone
+              {t("filterBlockingZone")}
             </Button>
           )}
         </div>
@@ -357,19 +357,19 @@ function InventoryContent() {
       <div className="flex flex-wrap gap-2">
         {(
           [
-            { key: "ALL", label: "All Warehouses (FEFO)" },
-            { key: "MAIN", label: "Main Warehouse" },
-            { key: "BUFFER", label: "Buffer Depot" },
-            { key: "BLOCKING_ZONE", label: "Blocking Zone" },
+            { key: "ALL", label: t("tabAllWh") },
+            { key: "MAIN", label: t("tabMainWh") },
+            { key: "BUFFER", label: t("tabBufferWh") },
+            { key: "BLOCKING_ZONE", label: t("tabBlockingWh") },
           ] as const
-        ).map((t) => (
+        ).map((tItem) => (
           <Button
-            key={t.key}
+            key={tItem.key}
             size="sm"
-            variant={tab === t.key ? (t.key === "BLOCKING_ZONE" ? "destructive" : "default") : "outline"}
-            onClick={() => setTab(t.key)}
+            variant={tab === tItem.key ? (tItem.key === "BLOCKING_ZONE" ? "destructive" : "default") : "outline"}
+            onClick={() => setTab(tItem.key)}
           >
-            {t.label}
+            {tItem.label}
           </Button>
         ))}
       </div>
@@ -380,12 +380,12 @@ function InventoryContent() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
-                <th className="text-left px-4 py-3">Lot / FEFO Priority</th>
-                <th className="text-left px-4 py-3">Item</th>
-                <th className="text-left px-4 py-3">Warehouse</th>
-                <th className="text-right px-4 py-3">Quantity</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-right px-4 py-3">Actions</th>
+                <th className="text-start px-4 py-3">{t("colLotFefo")}</th>
+                <th className="text-start px-4 py-3">{t("colItem")}</th>
+                <th className="text-start px-4 py-3">{t("colWarehouse")}</th>
+                <th className="text-end px-4 py-3">{t("quantity")}</th>
+                <th className="text-start px-4 py-3">{t("status")}</th>
+                <th className="text-end px-4 py-3">{t("actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -449,7 +449,7 @@ function InventoryContent() {
                       </Badge>
                     </td>
 
-                    <td className="px-4 py-3.5 text-right font-mono font-semibold text-slate-900">
+                    <td className="px-4 py-3.5 text-end font-mono font-semibold text-slate-900">
                       {b.quantity.toLocaleString()} {b.item?.unit_of_measure}
                     </td>
 
@@ -467,7 +467,7 @@ function InventoryContent() {
                       </Badge>
                     </td>
 
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-end">
                       {isBlocked ? (
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
                           <Button
@@ -476,7 +476,7 @@ function InventoryContent() {
                             disabled={busyId === b.id}
                             onClick={() => handleDisposition(b.id, "RELEASE")}
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Release
+                            <CheckCircle2 className="h-3.5 w-3.5" /> {t("releaseBtn")}
                           </Button>
                           <Button
                             size="sm"
@@ -484,7 +484,7 @@ function InventoryContent() {
                             disabled={busyId === b.id}
                             onClick={() => handleDisposition(b.id, "RECYCLE")}
                           >
-                            <Recycle className="h-3.5 w-3.5" /> Recycle
+                            <Recycle className="h-3.5 w-3.5" /> {t("recycleBtn")}
                           </Button>
                           <Button
                             size="sm"
@@ -492,7 +492,7 @@ function InventoryContent() {
                             disabled={busyId === b.id}
                             onClick={() => handleDisposition(b.id, "DESTROY")}
                           >
-                            <Flame className="h-3.5 w-3.5" /> Destroy
+                            <Flame className="h-3.5 w-3.5" /> {t("destroyBtn")}
                           </Button>
                         </div>
                       ) : (
@@ -507,11 +507,11 @@ function InventoryContent() {
                                 setTransferQty("");
                               }}
                             >
-                              <ArrowRightLeft className="h-3.5 w-3.5" /> Move
+                              <ArrowRightLeft className="h-3.5 w-3.5" /> {t("moveBtn")}
                             </Button>
                           )}
                           <Button size="sm" variant="ghost" onClick={() => setSelectedBatch(b)}>
-                            Log
+                            {t("logBtn")}
                           </Button>
                         </div>
                       )}
@@ -523,7 +523,7 @@ function InventoryContent() {
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-slate-500">
                     <Package className="h-8 w-8 mx-auto text-slate-300 mb-2" />
-                    No stock batches found in this warehouse view.
+                    {t("noBatchesFound")}
                   </td>
                 </tr>
               )}
@@ -537,15 +537,15 @@ function InventoryContent() {
         <Card className="border-blue-200">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>
-              Batch Traceability — {selectedBatch.lot_number} ({selectedBatch.item?.name})
+              {selectedBatch.lot_number} — {selectedBatch.item?.name}
             </CardTitle>
             <Button variant="ghost" size="sm" onClick={() => setSelectedBatch(null)}>
-              Close
+              {t("close")}
             </Button>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h4 className="text-xs font-bold uppercase text-slate-500 mb-2">Stock Transfer Audit Trail</h4>
+              <h4 className="text-xs font-bold uppercase text-slate-500 mb-2">{t("transferAuditTrail")}</h4>
               <div className="space-y-2">
                 {selectedBatch.transfers.map((tr) => (
                   <div key={tr.id} className="rounded-lg border border-slate-200 p-3 text-xs">
