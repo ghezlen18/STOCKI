@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, CreditCard, PauseCircle, RefreshCw } from "lucide-react";
+import { CheckCircle2, CreditCard, Download, PauseCircle, Printer, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
+import { exportToCsv, printReport } from "@/lib/export";
 import { PaymentStatus, SupplierInvoice } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card } from "@/components/ui/primitives";
@@ -41,9 +42,54 @@ export default function FinancePage() {
             Automated 3-way matched supplier invoices ready for disbursement or held for discrepancy resolution.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load}>
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              exportToCsv(
+                "supplier_invoices.csv",
+                ["Invoice #", "PO #", "Supplier", "Due Date", "Subtotal", "Tax", "Total", "3-Way Match", "Payment Status"],
+                invoices.map((i) => [
+                  i.invoice_number,
+                  i.po_number || "",
+                  i.supplier_name || "",
+                  i.due_date || "",
+                  i.subtotal_amount,
+                  i.tax_amount,
+                  i.total_amount,
+                  i.match_status,
+                  i.payment_status,
+                ])
+              )
+            }
+          >
+            <Download className="h-3.5 w-3.5" /> CSV
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              printReport(
+                "Finance Accounts Payable Queue",
+                ["Invoice #", "PO #", "Supplier", "Total", "3-Way Match", "Payment"],
+                invoices.map((i) => [
+                  i.invoice_number,
+                  i.po_number || "",
+                  i.supplier_name || "",
+                  formatCurrency(i.total_amount),
+                  i.match_status,
+                  i.payment_status,
+                ])
+              )
+            }
+          >
+            <Printer className="h-3.5 w-3.5" /> Print PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={load}>
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </Button>
+        </div>
       </div>
 
       <Card>

@@ -3,14 +3,18 @@ import {
   AuthUser,
   DashboardSummary,
   ExtractedDocData,
+  FEFOConsumeResponse,
   Item,
   LoginResponse,
+  LowStockAlert,
+  NavBadgeCounts,
   OCRConfig,
   OCRDocType,
   OCRDocument,
   OCRSelfTestResult,
   PaymentStatus,
   PurchaseOrder,
+  QualitySpec,
   Role,
   StockBatch,
   Supplier,
@@ -112,8 +116,9 @@ export const api = {
     return apiFetch<AuditLog[]>(`/api/audit/logs${q ? `?${q}` : ""}`);
   },
 
-  // Dashboard
+  // Dashboard & Live Badges
   getDashboard: () => apiFetch<DashboardSummary>("/api/dashboard/summary"),
+  getNavBadges: () => apiFetch<NavBadgeCounts>("/api/dashboard/badges"),
 
   // Procurement & OCR
   listPOs: () => apiFetch<PurchaseOrder[]>("/api/procurement/purchase-orders"),
@@ -197,6 +202,27 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
+  transferBatch: (
+    batchId: number,
+    payload: { to_warehouse_id: number; quantity?: number; notes?: string }
+  ) =>
+    apiFetch<StockBatch>(`/api/inventory/batches/${batchId}/transfer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  consumeStockFefo: (payload: {
+    item_id: number;
+    quantity: number;
+    production_ref?: string;
+    notes?: string;
+  }) =>
+    apiFetch<FEFOConsumeResponse>("/api/inventory/consume", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getLowStockAlerts: () => apiFetch<LowStockAlert[]>("/api/inventory/low-stock"),
 
   // Finance
   listInvoices: () => apiFetch<SupplierInvoice[]>("/api/finance/invoices"),
@@ -209,7 +235,89 @@ export const api = {
 
   // Master Data & Configurable Rules
   listSuppliers: () => apiFetch<Supplier[]>("/api/master/suppliers"),
+  createSupplier: (payload: {
+    code: string;
+    name: string;
+    tax_id?: string;
+    email?: string;
+    phone?: string;
+    country?: string;
+    payment_terms_days?: number;
+  }) =>
+    apiFetch<Supplier>("/api/master/suppliers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateSupplier: (id: number, payload: Partial<Supplier>) =>
+    apiFetch<Supplier>(`/api/master/suppliers/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
   listItems: () => apiFetch<Item[]>("/api/master/items"),
+  createItem: (payload: {
+    sku: string;
+    name: string;
+    category: string;
+    unit_of_measure: string;
+    standard_unit_price: number;
+    min_brix?: number | null;
+    max_brix?: number | null;
+    min_ph?: number | null;
+    max_ph?: number | null;
+    max_moisture?: number | null;
+    shelf_life_days: number;
+    min_stock_level: number;
+    requires_coa: boolean;
+  }) =>
+    apiFetch<Item>("/api/master/items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateItem: (id: number, payload: Partial<Item>) =>
+    apiFetch<Item>(`/api/master/items/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  addQualitySpec: (
+    itemId: number,
+    payload: { parameter_name: string; unit?: string; min_value?: number | null; max_value?: number | null }
+  ) =>
+    apiFetch<QualitySpec>(`/api/master/items/${itemId}/quality-specs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  deleteQualitySpec: async (specId: number) => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/master/quality-specs/${specId}`, {
+      method: "DELETE",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+  },
+  listMasterWarehouses: () => apiFetch<Warehouse[]>("/api/master/warehouses"),
+  createWarehouse: (payload: {
+    code: string;
+    name: string;
+    warehouse_type: WarehouseType;
+    location?: string;
+    capacity_units?: number;
+  }) =>
+    apiFetch<Warehouse>("/api/master/warehouses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateWarehouse: (id: number, payload: Partial<Warehouse>) =>
+    apiFetch<Warehouse>(`/api/master/warehouses/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
   listRules: () => apiFetch<SystemRule[]>("/api/master/rules"),
   updateRule: (id: number, value: string, is_active?: boolean) =>
     apiFetch<SystemRule>(`/api/master/rules/${id}`, {

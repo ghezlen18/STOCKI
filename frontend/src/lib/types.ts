@@ -75,6 +75,7 @@ export interface Item {
   max_ph?: number | null;
   max_moisture?: number | null;
   shelf_life_days: number;
+  min_stock_level: number;
   requires_coa: boolean;
   quality_specs: QualitySpec[];
 }
@@ -273,6 +274,41 @@ export interface AuditLog {
   summary: string;
   details: Record<string, unknown>;
   created_at: string;
+}
+
+export interface FEFOConsumeAllocation {
+  batch_id: number;
+  lot_number: string;
+  expiry_date: string;
+  consumed_quantity: number;
+  remaining_quantity: number;
+}
+
+export interface FEFOConsumeResponse {
+  item_id: number;
+  sku: string;
+  item_name: string;
+  requested_quantity: number;
+  consumed_quantity: number;
+  allocations: FEFOConsumeAllocation[];
+}
+
+export interface LowStockAlert {
+  item_id: number;
+  sku: string;
+  name: string;
+  unit_of_measure: string;
+  current_conforming_qty: number;
+  min_stock_level: number;
+  shortfall_qty: number;
+  standard_unit_price: number;
+}
+
+export interface NavBadgeCounts {
+  ocr_needs_review: number;
+  blocked_batches: number;
+  low_stock_items: number;
+  invoices_pending: number;
 }
 
 export interface DashboardSummary {

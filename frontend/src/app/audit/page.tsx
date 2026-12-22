@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { History, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { Download, History, Printer, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
+import { exportToCsv, printReport } from "@/lib/export";
 import { AuditLog } from "@/lib/types";
 import { Badge, Button, Card, CardContent, Input } from "@/components/ui/primitives";
 
@@ -44,9 +45,52 @@ export default function AuditTrailPage() {
             Immutable activity log across all departments and automated Decision Rules Engine events (Admin &amp; Chef de Département).
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load}>
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              exportToCsv(
+                "compliance_audit_trail.csv",
+                ["Timestamp", "Actor", "Role", "Department", "Action", "Entity", "Entity ID", "Summary"],
+                logs.map((l) => [
+                  l.created_at,
+                  l.actor_name,
+                  l.actor_role,
+                  l.department,
+                  l.action,
+                  l.entity_type,
+                  l.entity_id || "",
+                  l.summary,
+                ])
+              )
+            }
+          >
+            <Download className="h-3.5 w-3.5" /> CSV
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              printReport(
+                "Compliance Audit Trail Report",
+                ["Timestamp", "Actor (Role)", "Action", "Entity", "Summary"],
+                logs.map((l) => [
+                  new Date(l.created_at).toLocaleString(),
+                  `${l.actor_name} (${l.actor_role})`,
+                  l.action,
+                  `${l.entity_type}${l.entity_id ? ` #${l.entity_id}` : ""}`,
+                  l.summary,
+                ])
+              )
+            }
+          >
+            <Printer className="h-3.5 w-3.5" /> Print PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={load}>
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}

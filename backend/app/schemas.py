@@ -72,6 +72,16 @@ class SupplierCreate(BaseModel):
     payment_terms_days: int = 30
 
 
+class SupplierUpdate(BaseModel):
+    name: Optional[str] = None
+    tax_id: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    country: Optional[str] = None
+    payment_terms_days: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
 class SupplierRead(SupplierCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -104,13 +114,44 @@ class ItemCreate(BaseModel):
     max_ph: Optional[float] = None
     max_moisture: Optional[float] = None
     shelf_life_days: int = 180
+    min_stock_level: float = 100.0
     requires_coa: bool = True
+
+
+class ItemUpdate(BaseModel):
+    name: Optional[str] = None
+    category: Optional[ItemCategory] = None
+    unit_of_measure: Optional[str] = None
+    standard_unit_price: Optional[float] = None
+    min_brix: Optional[float] = None
+    max_brix: Optional[float] = None
+    min_ph: Optional[float] = None
+    max_ph: Optional[float] = None
+    max_moisture: Optional[float] = None
+    shelf_life_days: Optional[int] = None
+    min_stock_level: Optional[float] = None
+    requires_coa: Optional[bool] = None
 
 
 class ItemRead(ItemCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
     quality_specs: list[QualitySpecRead] = []
+
+
+class WarehouseCreate(BaseModel):
+    code: str
+    name: str
+    warehouse_type: WarehouseType
+    location: Optional[str] = None
+    capacity_units: Optional[float] = None
+
+
+class WarehouseUpdate(BaseModel):
+    name: Optional[str] = None
+    location: Optional[str] = None
+    capacity_units: Optional[float] = None
+    is_active: Optional[bool] = None
 
 
 class WarehouseRead(BaseModel):
@@ -255,6 +296,54 @@ class BatchDispositionRequest(BaseModel):
     action: str = Field(..., pattern="^(RELEASE|RECYCLE|DESTROY)$")
     performed_by: str = "Quality Manager"
     notes: Optional[str] = None
+
+
+class BatchTransferRequest(BaseModel):
+    to_warehouse_id: int
+    quantity: Optional[float] = None  # Omit to transfer entire batch
+    notes: Optional[str] = None
+
+
+class FEFOConsumeRequest(BaseModel):
+    item_id: int
+    quantity: float = Field(..., gt=0)
+    production_ref: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class FEFOConsumeAllocation(BaseModel):
+    batch_id: int
+    lot_number: str
+    expiry_date: date
+    consumed_quantity: float
+    remaining_quantity: float
+
+
+class FEFOConsumeResponse(BaseModel):
+    item_id: int
+    sku: str
+    item_name: str
+    requested_quantity: float
+    consumed_quantity: float
+    allocations: list[FEFOConsumeAllocation] = []
+
+
+class LowStockAlert(BaseModel):
+    item_id: int
+    sku: str
+    name: str
+    unit_of_measure: str
+    current_conforming_qty: float
+    min_stock_level: float
+    shortfall_qty: float
+    standard_unit_price: float
+
+
+class NavBadgeCounts(BaseModel):
+    ocr_needs_review: int = 0
+    blocked_batches: int = 0
+    low_stock_items: int = 0
+    invoices_pending: int = 0
 
 
 # ---------------------------------------------------------------------------

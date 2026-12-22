@@ -7,15 +7,20 @@ import {
   ArrowRightLeft,
   CheckCircle2,
   Clock,
+  Download,
   Flame,
   Package,
+  PackageMinus,
+  Printer,
   Recycle,
   RefreshCw,
   ShieldAlert,
+  TrendingDown,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { StockBatch, WarehouseType } from "@/lib/types";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from "@/components/ui/primitives";
+import { exportToCsv, printReport } from "@/lib/export";
+import { FEFOConsumeResponse, Item, LowStockAlert, StockBatch, Warehouse, WarehouseType } from "@/lib/types";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 function InventoryContent() {
@@ -24,15 +29,40 @@ function InventoryContent() {
 
   const [tab, setTab] = useState<WarehouseType | "ALL">(initialTab);
   const [batches, setBatches] = useState<StockBatch[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [lowStock, setLowStock] = useState<LowStockAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [selectedBatch, setSelectedBatch] = useState<StockBatch | null>(null);
 
+  // FEFO Outbound Consumption modal state
+  const [showConsume, setShowConsume] = useState(false);
+  const [consumeItemId, setConsumeItemId] = useState("");
+  const [consumeQty, setConsumeQty] = useState("100");
+  const [consumeRef, setConsumeRef] = useState("PROD-WO-2026-01");
+  const [consumeResult, setConsumeResult] = useState<FEFOConsumeResponse | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // Warehouse Transfer modal state
+  const [transferBatch, setTransferBatch] = useState<StockBatch | null>(null);
+  const [transferToWhId, setTransferToWhId] = useState("");
+  const [transferQty, setTransferQty] = useState("");
+
   const load = async (wh: WarehouseType | "ALL" = tab) => {
     setLoading(true);
     try {
-      const list = await api.listBatches(wh);
+      const [list, whList, itList, lowList] = await Promise.all([
+        api.listBatches(wh),
+        api.listWarehouses(),
+        api.listItems(),
+        api.getLowStockAlerts(),
+      ]);
       setBatches(list);
+      setWarehouses(whList);
+      setItems(itList);
+      setLowStock(lowList);
+      if (itList[0] && !consumeItemId) setConsumeItemId(String(itList[0].id));
     } finally {
       setLoading(false);
     }
@@ -48,6 +78,7 @@ function InventoryContent() {
     action: "RELEASE" | "RECYCLE" | "DESTROY"
   ) => {
     setBusyId(batchId);
+    setActionError(null);
     try {
       const updated = await api.batchDisposition(batchId, {
         action,
@@ -58,9 +89,80 @@ function InventoryContent() {
       if (selectedBatch?.id === batchId) {
         setSelectedBatch(updated);
       }
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Action failed");
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleFefoConsume = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!consumeItemId) return;
+    setActionError(null);
+    setConsumeResult(null);
+    try {
+      const res = await api.consumeStockFefo({
+        item_id: Number(consumeItemId),
+        quantity: parseFloat(consumeQty) || 0,
+        production_ref: consumeRef,
+      });
+      setConsumeResult(res);
+      await load(tab);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "FEFO consumption failed");
+    }
+  };
+
+  const handleTransferSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferBatch || !transferToWhId) return;
+    setActionError(null);
+    try {
+      await api.transferBatch(transferBatch.id, {
+        to_warehouse_id: Number(transferToWhId),
+        quantity: transferQty ? parseFloat(transferQty) : undefined,
+      });
+      setTransferBatch(null);
+      setTransferQty("");
+      await load(tab);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Transfer failed");
+    }
+  };
+
+  const exportInventoryCsv = () => {
+    exportToCsv(
+      "fefo_inventory.csv",
+      ["Lot Number", "SKU", "Item", "Warehouse", "Zone", "Qty", "Unit", "Expiry Date", "Days Left", "Status"],
+      batches.map((b) => [
+        b.lot_number,
+        b.item?.sku || "",
+        b.item?.name || "",
+        b.warehouse?.name || "",
+        b.warehouse?.warehouse_type || "",
+        b.quantity,
+        b.item?.unit_of_measure || "",
+        b.expiry_date,
+        b.days_until_expiry,
+        b.conformity_status,
+      ])
+    );
+  };
+
+  const printInventory = () => {
+    printReport(
+      "FEFO Inventory & Blocking Zone Report",
+      ["Lot", "Item", "Warehouse", "Qty", "Expiry", "Status"],
+      batches.map((b) => [
+        b.lot_number,
+        `${b.item?.sku} — ${b.item?.name}`,
+        `${b.warehouse?.name} (${b.warehouse?.warehouse_type})`,
+        `${b.quantity} ${b.item?.unit_of_measure}`,
+        `${b.expiry_date} (${b.days_until_expiry}d)`,
+        b.conformity_status,
+      ])
+    );
   };
 
   const blockedCount = batches.filter((b) => b.conformity_status === "BLOCKED").length;
@@ -73,13 +175,161 @@ function InventoryContent() {
             FEFO Inventory &amp; Blocking Zone
           </h1>
           <p className="text-sm text-slate-500">
-            Real-time batch traceability sorted by First Expired, First Out (FEFO) with quarantine disposition controls.
+            Real-time batch traceability sorted by First Expired, First Out (FEFO), production picking, internal transfers &amp; quarantine disposition.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => load(tab)}>
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh Stock
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => { setShowConsume((v) => !v); setConsumeResult(null); }}>
+            <PackageMinus className="h-4 w-4" /> Issue Stock (FEFO Pick)
+          </Button>
+          <Button variant="outline" size="sm" onClick={exportInventoryCsv}>
+            <Download className="h-3.5 w-3.5" /> CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={printInventory}>
+            <Printer className="h-3.5 w-3.5" /> Print PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => load(tab)}>
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+        </div>
       </div>
+
+      {actionError && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {actionError}
+        </div>
+      )}
+
+      {/* FEFO Production Picking Card */}
+      {showConsume && (
+        <Card className="border-blue-300 bg-blue-50/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <PackageMinus className="h-4 w-4 text-blue-600" />
+              Issue Stock to Production (Strict FEFO Auto-Picking)
+            </CardTitle>
+            <CardDescription>
+              Automatically picks from the earliest-expiring CONFORMING lots first (skipping BLOCKED batches).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <form onSubmit={handleFefoConsume} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div className="sm:col-span-2">
+                <label className="text-xs font-semibold text-slate-600">Item to Consume</label>
+                <select
+                  value={consumeItemId}
+                  onChange={(e) => setConsumeItemId(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                >
+                  {items.map((it) => (
+                    <option key={it.id} value={it.id}>
+                      {it.sku} — {it.name} ({it.unit_of_measure})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Quantity</label>
+                <Input type="number" step="0.01" value={consumeQty} onChange={(e) => setConsumeQty(e.target.value)} required />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Work Order Ref</label>
+                <Input value={consumeRef} onChange={(e) => setConsumeRef(e.target.value)} />
+              </div>
+              <div className="sm:col-span-4 flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setShowConsume(false)}>
+                  Close
+                </Button>
+                <Button type="submit" size="sm">
+                  Execute FEFO Pick
+                </Button>
+              </div>
+            </form>
+
+            {consumeResult && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 space-y-1">
+                <div className="font-bold">
+                  Issued {consumeResult.consumed_quantity} of {consumeResult.sku} across {consumeResult.allocations.length} FEFO lot(s):
+                </div>
+                {consumeResult.allocations.map((a) => (
+                  <div key={a.batch_id} className="font-mono">
+                    • {a.lot_number} (Exp {a.expiry_date}): picked <strong>{a.consumed_quantity}</strong> (remaining: {a.remaining_quantity})
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Warehouse Transfer Modal Card */}
+      {transferBatch && (
+        <Card className="border-indigo-300 bg-indigo-50/40">
+          <CardHeader>
+            <CardTitle className="text-sm">
+              Transfer Batch {transferBatch.lot_number} ({transferBatch.quantity} {transferBatch.item?.unit_of_measure}) from {transferBatch.warehouse?.name}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleTransferSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Destination Warehouse</label>
+                <select
+                  value={transferToWhId}
+                  onChange={(e) => setTransferToWhId(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                  required
+                >
+                  <option value="">Select destination...</option>
+                  {warehouses
+                    .filter((w) => w.id !== transferBatch.warehouse_id && w.warehouse_type !== "BLOCKING_ZONE")
+                    .map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.code} — {w.name} ({w.warehouse_type})
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Quantity (leave blank for full batch)</label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  max={transferBatch.quantity}
+                  placeholder={`Full (${transferBatch.quantity})`}
+                  value={transferQty}
+                  onChange={(e) => setTransferQty(e.target.value)}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" size="sm">Confirm Transfer</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setTransferBatch(null)}>Cancel</Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Low-Stock Reorder Alert Banner */}
+      {lowStock.length > 0 && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
+            <TrendingDown className="h-4 w-4 text-amber-600" />
+            Low-Stock Reorder Alerts ({lowStock.length} item{lowStock.length > 1 ? "s" : ""} below minimum threshold)
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {lowStock.map((ls) => (
+              <div
+                key={ls.item_id}
+                className="rounded-lg bg-white border border-amber-200 px-3 py-1.5 text-xs text-slate-800"
+              >
+                <span className="font-mono font-bold">{ls.sku}</span> ({ls.name}):{" "}
+                <strong className="text-rose-700">{ls.current_conforming_qty}</strong> / min {ls.min_stock_level} {ls.unit_of_measure}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Blocking Zone Alert Banner */}
       {blockedCount > 0 && (
@@ -135,13 +385,14 @@ function InventoryContent() {
                 <th className="text-left px-4 py-3">Warehouse</th>
                 <th className="text-right px-4 py-3">Quantity</th>
                 <th className="text-left px-4 py-3">Status</th>
-                <th className="text-right px-4 py-3">Quality Actions</th>
+                <th className="text-right px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {batches.map((b, idx) => {
                 const isBlocked = b.conformity_status === "BLOCKED";
-                const urgentFefo = b.conformity_status === "CONFORMING" && b.days_until_expiry <= 30;
+                const isConforming = b.conformity_status === "CONFORMING" && b.quantity > 0;
+                const urgentFefo = isConforming && b.days_until_expiry <= 30;
                 return (
                   <tr
                     key={b.id}
@@ -245,13 +496,24 @@ function InventoryContent() {
                           </Button>
                         </div>
                       ) : (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setSelectedBatch(b)}
-                        >
-                          <ArrowRightLeft className="h-3.5 w-3.5" /> Audit Log
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          {isConforming && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setTransferBatch(b);
+                                setTransferToWhId("");
+                                setTransferQty("");
+                              }}
+                            >
+                              <ArrowRightLeft className="h-3.5 w-3.5" /> Move
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" onClick={() => setSelectedBatch(b)}>
+                            Log
+                          </Button>
+                        </div>
                       )}
                     </td>
                   </tr>

@@ -10,10 +10,11 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.database import get_db
-from app.models import Item, OCRDocType, QualitySpec, Supplier, SystemRule, User
+from app.models import Item, OCRDocType, QualitySpec, Supplier, SystemRule, User, Warehouse
 from app.schemas import (
     ItemCreate,
     ItemRead,
+    ItemUpdate,
     OCRConfigRead,
     OCRConfigUpdate,
     OCRSelfTestResult,
@@ -21,8 +22,12 @@ from app.schemas import (
     QualitySpecRead,
     SupplierCreate,
     SupplierRead,
+    SupplierUpdate,
     SystemRuleRead,
     SystemRuleUpdate,
+    WarehouseCreate,
+    WarehouseRead,
+    WarehouseUpdate,
 )
 from app.security import get_current_user, record_audit, require_permission
 from app.services.ocr_service import OCRService, check_provider_readiness
@@ -56,6 +61,33 @@ async def create_supplier(
         entity_type="Supplier",
         entity_id=sup.code,
         summary=f"Added supplier {sup.name} ({sup.code})",
+    )
+    await db.commit()
+    await db.refresh(sup)
+    return sup
+
+
+@router.patch("/suppliers/{supplier_id}", response_model=SupplierRead)
+async def update_supplier(
+    supplier_id: int,
+    payload: SupplierUpdate,
+    current_user: User = Depends(require_permission("procurement")),
+    db: AsyncSession = Depends(get_db),
+):
+    sup = (await db.execute(select(Supplier).where(Supplier.id == supplier_id))).scalars().first()
+    if not sup:
+        raise HTTPException(status_code=404, detail="Supplier not found")
+    changes = payload.model_dump(exclude_unset=True)
+    for k, v in changes.items():
+        setattr(sup, k, v)
+    await record_audit(
+        db,
+        user=current_user,
+        action="SUPPLIER_UPDATE",
+        entity_type="Supplier",
+        entity_id=sup.code,
+        summary=f"Updated supplier {sup.name} ({sup.code})",
+        details=changes,
     )
     await db.commit()
     await db.refresh(sup)
@@ -97,11 +129,43 @@ async def create_item(
     return res.scalars().one()
 
 
+@router.patch("/items/{item_id}", response_model=ItemRead)
+async def update_item(
+    item_id: int,
+    payload: ItemUpdate,
+    current_user: User = Depends(require_permission("procurement")),
+    db: AsyncSession = Depends(get_db),
+):
+    item = (await db.execute(select(Item).where(Item.id == item_id))).scalars().first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    changes = payload.model_dump(exclude_unset=True)
+    for k, v in changes.items():
+        setattr(item, k, v)
+    await record_audit(
+        db,
+        user=current_user,
+        action="ITEM_UPDATE",
+        entity_type="Item",
+        entity_id=item.sku,
+        summary=f"Updated item master/specs for {item.sku} — {item.name}",
+        details={k: str(v) for k, v in changes.items()},
+    )
+    await db.commit()
+    res = await db.execute(
+        select(Item)
+        .execution_options(populate_existing=True)
+        .options(selectinload(Item.quality_specs))
+        .where(Item.id == item_id)
+    )
+    return res.scalars().one()
+
+
 @router.post("/items/{item_id}/quality-specs", response_model=QualitySpecRead, status_code=201)
 async def add_quality_spec(
     item_id: int,
     payload: QualitySpecCreate,
-    current_user: User = Depends(require_permission("quality_disposition")),
+    current_user: User = Depends(require_permission("procurement")),
     db: AsyncSession = Depends(get_db),
 ):
     spec = QualitySpec(item_id=item_id, **payload.model_dump())
@@ -113,12 +177,93 @@ async def add_quality_spec(
         action="QUALITY_SPEC_ADD",
         entity_type="QualitySpec",
         entity_id=spec.id,
-        summary=f"Added quality spec '{spec.parameter_name}' on item #{item_id}",
+        summary=f"Added custom quality spec '{spec.parameter_name}' on item #{item_id}",
         details=payload.model_dump(),
     )
     await db.commit()
     await db.refresh(spec)
     return spec
+
+
+@router.delete("/quality-specs/{spec_id}", status_code=204)
+async def delete_quality_spec(
+    spec_id: int,
+    current_user: User = Depends(require_permission("procurement")),
+    db: AsyncSession = Depends(get_db),
+):
+    spec = (await db.execute(select(QualitySpec).where(QualitySpec.id == spec_id))).scalars().first()
+    if not spec:
+        raise HTTPException(status_code=404, detail="Quality spec not found")
+    param = spec.parameter_name
+    item_id = spec.item_id
+    await db.delete(spec)
+    await record_audit(
+        db,
+        user=current_user,
+        action="QUALITY_SPEC_DELETE",
+        entity_type="QualitySpec",
+        entity_id=spec_id,
+        summary=f"Removed custom quality spec '{param}' from item #{item_id}",
+    )
+    await db.commit()
+
+
+@router.get("/warehouses", response_model=list[WarehouseRead])
+async def list_master_warehouses(
+    _user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(select(Warehouse).order_by(Warehouse.id))
+    return list(res.scalars().all())
+
+
+@router.post("/warehouses", response_model=WarehouseRead, status_code=201)
+async def create_warehouse(
+    payload: WarehouseCreate,
+    current_user: User = Depends(require_permission("procurement")),
+    db: AsyncSession = Depends(get_db),
+):
+    wh = Warehouse(**payload.model_dump())
+    db.add(wh)
+    await db.flush()
+    await record_audit(
+        db,
+        user=current_user,
+        action="WAREHOUSE_CREATE",
+        entity_type="Warehouse",
+        entity_id=wh.code,
+        summary=f"Created warehouse {wh.code} — {wh.name} ({wh.warehouse_type.value})",
+    )
+    await db.commit()
+    await db.refresh(wh)
+    return wh
+
+
+@router.patch("/warehouses/{warehouse_id}", response_model=WarehouseRead)
+async def update_warehouse(
+    warehouse_id: int,
+    payload: WarehouseUpdate,
+    current_user: User = Depends(require_permission("procurement")),
+    db: AsyncSession = Depends(get_db),
+):
+    wh = (await db.execute(select(Warehouse).where(Warehouse.id == warehouse_id))).scalars().first()
+    if not wh:
+        raise HTTPException(status_code=404, detail="Warehouse not found")
+    changes = payload.model_dump(exclude_unset=True)
+    for k, v in changes.items():
+        setattr(wh, k, v)
+    await record_audit(
+        db,
+        user=current_user,
+        action="WAREHOUSE_UPDATE",
+        entity_type="Warehouse",
+        entity_id=wh.code,
+        summary=f"Updated warehouse {wh.code} ({wh.name})",
+        details=changes,
+    )
+    await db.commit()
+    await db.refresh(wh)
+    return wh
 
 
 @router.get("/rules", response_model=list[SystemRuleRead])

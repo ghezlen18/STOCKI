@@ -236,24 +236,48 @@ class DecisionRulesEngine:
             doc_qty = float(line.get("quantity", 0.0))
             doc_price = float(line.get("unit_price", pi.unit_price))
 
-            # Compare against PO ordered quantity (and received qty if invoicing)
-            reference_qty = pi.received_quantity if (doc_type == OCRDocType.INVOICE and pi.received_quantity > 0) else pi.ordered_quantity
+            # Compare against PO ordered quantity (allow partial deliveries <= ordered_quantity on Delivery Note;
+            # flag over-delivery > tolerance or invoice variance > tolerance)
+            reference_qty = (
+                pi.received_quantity
+                if (doc_type == OCRDocType.INVOICE and pi.received_quantity > 0)
+                else pi.ordered_quantity
+            )
             if reference_qty > 0:
-                qty_var_pct = round(abs(doc_qty - reference_qty) / reference_qty * 100.0, 2)
-                max_qty_var = max(max_qty_var, qty_var_pct)
-                if qty_var_pct > rules.qty_tolerance_pct:
-                    outcome.passed = False
-                    outcome.discrepancies.append(
-                        {
-                            "field": "quantity",
-                            "sku": line.get("sku") or (pi.item.sku if pi.item else "UNKNOWN"),
-                            "expected": reference_qty,
-                            "actual": doc_qty,
-                            "variance_pct": qty_var_pct,
-                            "tolerance_pct": rules.qty_tolerance_pct,
-                            "message": f"Quantity variance {qty_var_pct}% exceeds ±{rules.qty_tolerance_pct}% tolerance",
-                        }
-                    )
+                if doc_type == OCRDocType.DELIVERY_NOTE:
+                    # Partial delivery is valid when cumulative (already received + current) <= ordered * (1 + tol)
+                    projected_qty = pi.received_quantity + doc_qty if pi.received_quantity < pi.ordered_quantity else doc_qty
+                    over_pct = round(max(0.0, (projected_qty - pi.ordered_quantity) / pi.ordered_quantity * 100.0), 2)
+                    max_qty_var = max(max_qty_var, over_pct)
+                    if over_pct > rules.qty_tolerance_pct:
+                        outcome.passed = False
+                        outcome.discrepancies.append(
+                            {
+                                "field": "quantity",
+                                "sku": line.get("sku") or (pi.item.sku if pi.item else "UNKNOWN"),
+                                "expected": pi.ordered_quantity,
+                                "actual": projected_qty,
+                                "variance_pct": over_pct,
+                                "tolerance_pct": rules.qty_tolerance_pct,
+                                "message": f"Cumulative delivered qty ({projected_qty}) exceeds PO ordered qty ({pi.ordered_quantity}) by {over_pct}% (> ±{rules.qty_tolerance_pct}%)",
+                            }
+                        )
+                else:
+                    qty_var_pct = round(abs(doc_qty - reference_qty) / reference_qty * 100.0, 2)
+                    max_qty_var = max(max_qty_var, qty_var_pct)
+                    if qty_var_pct > rules.qty_tolerance_pct:
+                        outcome.passed = False
+                        outcome.discrepancies.append(
+                            {
+                                "field": "quantity",
+                                "sku": line.get("sku") or (pi.item.sku if pi.item else "UNKNOWN"),
+                                "expected": reference_qty,
+                                "actual": doc_qty,
+                                "variance_pct": qty_var_pct,
+                                "tolerance_pct": rules.qty_tolerance_pct,
+                                "message": f"Quantity variance {qty_var_pct}% exceeds ±{rules.qty_tolerance_pct}% tolerance",
+                            }
+                        )
 
             if doc_type == OCRDocType.INVOICE and pi.unit_price > 0:
                 price_var_pct = round(abs(doc_price - pi.unit_price) / pi.unit_price * 100.0, 2)
@@ -358,10 +382,58 @@ class DecisionRulesEngine:
             }
             quality_failed = not quality_outcome.passed
 
-        # Step 3: 3-Way Match Rule
+        # Step 3: 3-Way Match Rule + Duplicate / Over-Invoicing Guard
         match_outcome = ThreeWayMatchOutcome(passed=True)
         if po and doc.doc_type in (OCRDocType.DELIVERY_NOTE, OCRDocType.INVOICE):
             match_outcome = self.evaluate_three_way_match(po, extracted, doc.doc_type, rules)
+
+            # Duplicate Invoice Number & Cumulative Over-Invoicing Check (Gap #4)
+            if doc.doc_type == OCRDocType.INVOICE:
+                inv_num = str(extracted.get("document_number") or f"INV-{doc.id}")
+                dup_res = await self.db.execute(
+                    select(SupplierInvoice).where(
+                        SupplierInvoice.invoice_number == inv_num,
+                        SupplierInvoice.ocr_document_id != doc.id,
+                    )
+                )
+                if dup_res.scalars().first() is not None:
+                    match_outcome.passed = False
+                    match_outcome.discrepancies.append(
+                        {
+                            "field": "invoice_number",
+                            "expected": 0,
+                            "actual": 1,
+                            "variance_pct": 100.0,
+                            "message": f"Duplicate supplier invoice number '{inv_num}' already exists in Finance",
+                        }
+                    )
+                else:
+                    # Check cumulative billed subtotal across OTHER invoices on this PO
+                    other_invs = (
+                        await self.db.execute(
+                            select(SupplierInvoice).where(
+                                SupplierInvoice.po_id == po.id,
+                                SupplierInvoice.ocr_document_id != doc.id,
+                            )
+                        )
+                    ).scalars().all()
+                    already_billed = sum(i.subtotal_amount for i in other_invs)
+                    cur_sub = float(extracted.get("subtotal_amount", 0.0))
+                    if already_billed > 0 and po.total_amount > 0:
+                        cum_total = round(already_billed + cur_sub, 2)
+                        over_pct = round(max(0.0, (cum_total - po.total_amount) / po.total_amount * 100.0), 2)
+                        if over_pct > rules.price_tolerance_pct:
+                            match_outcome.passed = False
+                            match_outcome.discrepancies.append(
+                                {
+                                    "field": "cumulative_invoice_amount",
+                                    "expected": po.total_amount,
+                                    "actual": cum_total,
+                                    "variance_pct": over_pct,
+                                    "message": f"Cumulative PO billing ({cum_total}) exceeds PO total ({po.total_amount}) by {over_pct}%",
+                                }
+                            )
+
             evaluation["three_way_match"] = {
                 "evaluated": True,
                 "po_number": po.po_number,
@@ -460,47 +532,93 @@ class DecisionRulesEngine:
             evaluation["routing_decision"] = "NEEDS_HUMAN_REVIEW_DISCREPANCY"
             evaluation["actions_taken"].append("Flagged document for HITL verification due to 3-way match discrepancy")
 
-        # CASE C: Conforming & Matched -> Stock MAIN warehouse (FEFO) & Approve Finance Invoice
+        # CASE C: Conforming & Matched -> Stock MAIN warehouse (FEFO, Multi-Line & Partial Delivery) & Approve Invoice
         else:
             main_wh = await self._get_warehouse(WarehouseType.MAIN)
 
-            # Stock movement for Delivery Note or Conforming COA
-            if doc.doc_type in (OCRDocType.DELIVERY_NOTE, OCRDocType.COA) and primary_item and rules.auto_post_conforming_stock:
-                batch = await self._upsert_stock_batch(
-                    lot_number=lot_number,
-                    item_id=primary_item.id,
-                    warehouse_id=main_wh.id,
-                    po_id=po.id if po else None,
-                    ocr_document_id=doc.id,
-                    quantity=qty or 1.0,
-                    expiry_date=expiry_date,
-                    conformity_status=ConformityStatus.CONFORMING,
-                    block_reason=None,
-                )
-                self.db.add(
-                    StockTransfer(
-                        batch_id=batch.id,
-                        from_warehouse_id=None,
-                        to_warehouse_id=main_wh.id,
-                        quantity=batch.quantity,
-                        reason=TransferReason.RECEIPT,
-                        performed_by="RULES_ENGINE" if not is_hitl_approved else (doc.reviewed_by or "Operator"),
-                        notes=f"Auto-stocked conforming lot {batch.lot_number} (FEFO exp: {expiry_date.isoformat()})",
+            # Stock movement for Delivery Note or Conforming COA (supports multi-line POs & partial deliveries!)
+            if doc.doc_type in (OCRDocType.DELIVERY_NOTE, OCRDocType.COA) and rules.auto_post_conforming_stock:
+                lines_to_stock = extracted_lines if extracted_lines else ([primary_line] if primary_item else [])
+                created_batch_ids: list[int] = []
+                for idx, line in enumerate(lines_to_stock):
+                    line_item = await self._resolve_item(line, po)
+                    if not line_item:
+                        continue
+                    line_qty = float(line.get("quantity", 0.0))
+                    if line_qty <= 0 and po:
+                        match_pi = next((pi for pi in po.items if pi.item_id == line_item.id), None)
+                        line_qty = match_pi.ordered_quantity if match_pi else 1.0
+                    line_lot = (
+                        line.get("lot_number")
+                        or (lot_number if idx == 0 else f"{lot_number}-{idx + 1}")
                     )
-                )
-                if quality_outcome.measurements:
-                    await self._record_lab_results(doc.id, batch.id, primary_item.id, quality_outcome.measurements)
+                    line_exp_raw = line.get("expiry_date") or expiry_raw
+                    try:
+                        line_exp = date.fromisoformat(str(line_exp_raw)) if line_exp_raw else date.today() + timedelta(
+                            days=line_item.shelf_life_days
+                        )
+                    except ValueError:
+                        line_exp = date.today() + timedelta(days=line_item.shelf_life_days)
 
-                if po:
-                    for pi in po.items:
-                        if pi.item_id == primary_item.id:
-                            pi.received_quantity = max(pi.received_quantity, batch.quantity)
-                    po.status = POStatus.RECEIVED
+                    # Check if this exact OCR doc already stocked this lot (avoid double-counting on HITL re-run)
+                    existing_for_doc = (
+                        await self.db.execute(
+                            select(StockBatch).where(
+                                StockBatch.ocr_document_id == doc.id,
+                                StockBatch.item_id == line_item.id,
+                            )
+                        )
+                    ).scalars().first()
+                    prev_doc_qty = existing_for_doc.quantity if existing_for_doc else 0.0
 
-                evaluation["batch_id"] = batch.id
-                evaluation["actions_taken"].append(
-                    f"Stocked CONFORMING batch {batch.lot_number} in {main_wh.name} (FEFO exp: {expiry_date.isoformat()})"
-                )
+                    batch = await self._upsert_stock_batch(
+                        lot_number=line_lot,
+                        item_id=line_item.id,
+                        warehouse_id=main_wh.id,
+                        po_id=po.id if po else None,
+                        ocr_document_id=doc.id,
+                        quantity=line_qty or 1.0,
+                        expiry_date=line_exp,
+                        conformity_status=ConformityStatus.CONFORMING,
+                        block_reason=None,
+                    )
+                    created_batch_ids.append(batch.id)
+                    self.db.add(
+                        StockTransfer(
+                            batch_id=batch.id,
+                            from_warehouse_id=None,
+                            to_warehouse_id=main_wh.id,
+                            quantity=batch.quantity,
+                            reason=TransferReason.RECEIPT,
+                            performed_by="RULES_ENGINE" if not is_hitl_approved else (doc.reviewed_by or "Operator"),
+                            notes=f"Auto-stocked conforming lot {batch.lot_number} (FEFO exp: {line_exp.isoformat()})",
+                        )
+                    )
+                    if idx == 0 and quality_outcome.measurements:
+                        await self._record_lab_results(doc.id, batch.id, line_item.id, quality_outcome.measurements)
+
+                    # Cumulative partial delivery update on POItem
+                    if po:
+                        for pi in po.items:
+                            if pi.item_id == line_item.id:
+                                delta = max(0.0, (line_qty or 0.0) - prev_doc_qty)
+                                pi.received_quantity = round(pi.received_quantity + delta, 2)
+
+                    evaluation["actions_taken"].append(
+                        f"Stocked CONFORMING batch {batch.lot_number} ({batch.quantity} {line_item.unit_of_measure}) in {main_wh.name} (FEFO exp: {line_exp.isoformat()})"
+                    )
+
+                if created_batch_ids:
+                    evaluation["batch_id"] = created_batch_ids[0]
+                    evaluation["batch_ids"] = created_batch_ids
+
+                if po and po.items:
+                    all_fulfilled = all(pi.received_quantity >= pi.ordered_quantity * 0.98 for pi in po.items)
+                    any_received = any(pi.received_quantity > 0 for pi in po.items)
+                    if all_fulfilled:
+                        po.status = POStatus.RECEIVED
+                    elif any_received:
+                        po.status = POStatus.PARTIALLY_RECEIVED
 
             # Finance invoice posting for INVOICE documents
             if doc.doc_type == OCRDocType.INVOICE and po:

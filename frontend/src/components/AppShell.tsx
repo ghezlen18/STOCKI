@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,7 +16,10 @@ import {
   ShieldAlert,
   Sliders,
   Users,
+  WifiOff,
 } from "lucide-react";
+import { api } from "@/lib/api";
+import { NavBadgeCounts } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { Badge, Button, Card, CardContent } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -37,8 +40,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout, hasPermission, getHomeRoute } = useAuth();
+  const [badges, setBadges] = useState<NavBadgeCounts>({
+    ocr_needs_review: 0,
+    blocked_batches: 0,
+    low_stock_items: 0,
+    invoices_pending: 0,
+  });
+  const [offline, setOffline] = useState(false);
 
   const isLoginPage = pathname === "/login";
+
+  // Register PWA Service Worker & track online/offline status
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setOffline(!navigator.onLine);
+    const goOnline = () => setOffline(false);
+    const goOffline = () => setOffline(true);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  // Poll real-time department-scoped sidebar notification badges
+  useEffect(() => {
+    if (!user || isLoginPage) return;
+    let active = true;
+    const fetchBadges = () => {
+      api
+        .getNavBadges()
+        .then((b) => {
+          if (active) setBadges(b);
+        })
+        .catch(() => {});
+    };
+    fetchBadges();
+    const timer = setInterval(fetchBadges, 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [user, isLoginPage, pathname]);
 
   useEffect(() => {
     if (!loading && !user && !isLoginPage) {
@@ -87,23 +134,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {allowedNav.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
+            const badgeCount =
+              item.href === "/ocr-review"
+                ? badges.ocr_needs_review
+                : item.href === "/inventory"
+                ? badges.blocked_batches + badges.low_stock_items
+                : item.href === "/finance"
+                ? badges.invoices_pending
+                : 0;
+            const badgeDanger = item.href === "/inventory" && badges.blocked_batches > 0;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   active
                     ? "bg-blue-50 text-blue-700 border border-blue-100"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >
-                <Icon className={cn("h-4 w-4", active ? "text-blue-600" : "text-slate-400")} />
-                {item.label}
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className={cn("h-4 w-4 shrink-0", active ? "text-blue-600" : "text-slate-400")} />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {badgeCount > 0 && (
+                  <span
+                    className={cn(
+                      "inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
+                      badgeDanger
+                        ? "bg-rose-600 text-white"
+                        : "bg-amber-100 text-amber-800 border border-amber-300"
+                    )}
+                  >
+                    {badgeCount}
+                  </span>
+                )}
               </Link>
             );
           })}
         </nav>
+
+        {offline && (
+          <div className="mx-3 mb-2 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-semibold text-amber-900 flex items-center gap-2">
+            <WifiOff className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+            Offline PWA Mode — Scans will queue
+          </div>
+        )}
 
         {/* Signed-in Department Identity & Switcher */}
         <div className="p-4 border-t border-slate-200 space-y-2.5">

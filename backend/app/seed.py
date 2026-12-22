@@ -332,6 +332,7 @@ async def seed_database(db: AsyncSession) -> None:
         max_ph=7.4,
         max_moisture=5.0,
         shelf_life_days=365,
+        min_stock_level=300.0,
         requires_coa=True,
     )
     item_syrup = Item(
@@ -346,6 +347,7 @@ async def seed_database(db: AsyncSession) -> None:
         max_ph=5.5,
         max_moisture=20.0,
         shelf_life_days=180,
+        min_stock_level=1000.0,
         requires_coa=True,
     )
     item_fruit = Item(
@@ -360,6 +362,7 @@ async def seed_database(db: AsyncSession) -> None:
         max_ph=3.6,
         max_moisture=38.0,
         shelf_life_days=90,
+        min_stock_level=500.0,
         requires_coa=True,
     )
     item_foil = Item(
@@ -370,6 +373,7 @@ async def seed_database(db: AsyncSession) -> None:
         standard_unit_price=145.00,
         max_moisture=2.0,
         shelf_life_days=730,
+        min_stock_level=50.0,
         requires_coa=False,
     )
     db.add_all([item_cocoa, item_syrup, item_fruit, item_foil])

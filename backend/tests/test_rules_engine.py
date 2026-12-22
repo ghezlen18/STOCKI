@@ -232,3 +232,106 @@ async def test_ocr_engine_config_masking_and_self_test(client: AsyncClient):
     assert test_res.json()["provider_used"] == "hybrid_local"
     assert test_res.json()["confidence_score"] > 0.5
 
+
+@pytest.mark.asyncio
+async def test_master_data_crud_fefo_consume_transfer_and_low_stock(client: AsyncClient):
+    admin_hdr = await _login(client, "admin@erp-holistic.io", "admin123")
+
+    # 1. Create custom supplier, item, custom QualitySpec, and warehouse (Gap #2)
+    sup = await client.post(
+        "/api/master/suppliers",
+        json={"code": "SUP-TEST", "name": "Test Chem Ltd", "country": "Belgium", "payment_terms_days": 45},
+        headers=admin_hdr,
+    )
+    assert sup.status_code == 201
+
+    item = await client.post(
+        "/api/master/items",
+        json={
+            "sku": "RM-PHARMA-99",
+            "name": "Pharmaceutical Excipient Grade A",
+            "category": "RAW_MATERIAL",
+            "unit_of_measure": "kg",
+            "standard_unit_price": 25.0,
+            "shelf_life_days": 365,
+            "min_stock_level": 200.0,
+            "requires_coa": True,
+        },
+        headers=admin_hdr,
+    )
+    assert item.status_code == 201
+    item_id = item.json()["id"]
+
+    spec = await client.post(
+        f"/api/master/items/{item_id}/quality-specs",
+        json={"parameter_name": "purity", "unit": "%", "min_value": 99.0, "max_value": 100.0},
+        headers=admin_hdr,
+    )
+    assert spec.status_code == 201
+
+    # 2. Low-stock alerts detect PK-FOIL-10 (35 < 50) & RM-PHARMA-99 (0 < 200) (Gap #3)
+    low = (await client.get("/api/inventory/low-stock", headers=admin_hdr)).json()
+    low_skus = {x["sku"] for x in low}
+    assert "PK-FOIL-10" in low_skus
+    assert "RM-PHARMA-99" in low_skus
+
+    # 3. Transfer Buffer batch LOT-FOIL-902 -> MAIN warehouse (Gap #3)
+    warehouses = (await client.get("/api/inventory/warehouses", headers=admin_hdr)).json()
+    main_wh = next(w for w in warehouses if w["warehouse_type"] == "MAIN")
+    batches = (await client.get("/api/inventory/batches?warehouse_type=BUFFER", headers=admin_hdr)).json()
+    foil_batch = next(b for b in batches if b["lot_number"] == "LOT-FOIL-902")
+
+    tr = await client.post(
+        f"/api/inventory/batches/{foil_batch['id']}/transfer",
+        json={"to_warehouse_id": main_wh["id"], "notes": "Moved from receiving buffer to main"},
+        headers=admin_hdr,
+    )
+    assert tr.status_code == 200
+    assert tr.json()["warehouse"]["warehouse_type"] == "MAIN"
+
+    # 4. FEFO Auto-Picking Stock Consumption (Gap #3)
+    cocoa_id = next(i["id"] for i in (await client.get("/api/master/items", headers=admin_hdr)).json() if i["sku"] == "RM-COCOA-01")
+    cons = await client.post(
+        "/api/inventory/consume",
+        json={"item_id": cocoa_id, "quantity": 120.0, "production_ref": "WO-100"},
+        headers=admin_hdr,
+    )
+    assert cons.status_code == 200
+    assert cons.json()["consumed_quantity"] == 120.0
+    assert cons.json()["allocations"][0]["remaining_quantity"] == 380.0
+
+
+@pytest.mark.asyncio
+async def test_duplicate_invoice_guard_upload_security_and_badges(client: AsyncClient):
+    admin_hdr = await _login(client, "admin@erp-holistic.io", "admin123")
+    pos = (await client.get("/api/procurement/purchase-orders", headers=admin_hdr)).json()
+    po1 = next(p for p in pos if p["po_number"] == "PO-2026-001")
+
+    # Disallowed file extension rejected with 400 (Gap #6)
+    bad_ext = await client.post(
+        "/api/procurement/upload",
+        files={"file": ("malware.exe", b"MZ...", "application/octet-stream")},
+        data={"doc_type": "INVOICE", "po_id": str(po1["id"]), "sync_mode": "true"},
+        headers=admin_hdr,
+    )
+    assert bad_ext.status_code == 400
+
+    # Duplicate invoice number INV-2026-4399 (already seeded on PO-2026-001) blocked (Gap #4)
+    dup_inv = await client.post(
+        "/api/procurement/upload",
+        files={"file": ("dup_inv.txt", b"Invoice No: INV-2026-4399\nPO-2026-001", "text/plain")},
+        data={"doc_type": "INVOICE", "po_id": str(po1["id"]), "sync_mode": "true"},
+        headers=admin_hdr,
+    )
+    assert dup_inv.status_code == 202
+    assert dup_inv.json()["status"] == "NEEDS_REVIEW"
+    discs = dup_inv.json()["rule_evaluation_json"]["three_way_match"]["discrepancies"]
+    assert any(d["field"] == "invoice_number" for d in discs)
+
+    # Sidebar live badges endpoint returns counts (Gap #5)
+    badges = await client.get("/api/dashboard/badges", headers=admin_hdr)
+    assert badges.status_code == 200
+    assert badges.json()["blocked_batches"] >= 1
+    assert badges.json()["ocr_needs_review"] >= 2
+
+

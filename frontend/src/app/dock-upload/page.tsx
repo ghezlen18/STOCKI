@@ -47,16 +47,71 @@ export default function DockUploadPage() {
   const [submitting, setSubmitting] = useState(false);
   const [resultDoc, setResultDoc] = useState<OCRDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offlineQueueCount, setOfflineQueueCount] = useState(0);
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const OFFLINE_QUEUE_KEY = "holistic_erp_offline_scans";
+
+  const syncOfflineQueue = async () => {
+    if (typeof window === "undefined" || !navigator.onLine) return;
+    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    if (!raw) return;
+    try {
+      const queued: Array<{
+        filename: string;
+        mime: string;
+        dataUrl: string;
+        doc_type: OCRDocType;
+        po_id: string;
+        uploaded_by: string;
+      }> = JSON.parse(raw);
+      if (!queued.length) return;
+      const remaining = [];
+      for (const item of queued) {
+        try {
+          const blob = await (await fetch(item.dataUrl)).blob();
+          const f = new File([blob], item.filename, { type: item.mime });
+          const fd = new FormData();
+          fd.append("file", f);
+          fd.append("doc_type", item.doc_type);
+          if (item.po_id) fd.append("po_id", item.po_id);
+          fd.append("uploaded_by", item.uploaded_by);
+          const uploaded = await api.uploadDocument(fd);
+          setResultDoc(uploaded);
+        } catch {
+          remaining.push(item);
+        }
+      }
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+      setOfflineQueueCount(remaining.length);
+    } catch {
+      // ignore corrupt storage
+    }
+  };
+
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const q = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || "[]");
+        setOfflineQueueCount(Array.isArray(q) ? q.length : 0);
+      } catch {
+        // ignore
+      }
+      window.addEventListener("online", syncOfflineQueue);
+    }
     api.listPOs().then((list) => {
       setPos(list);
       const open = list.find((p) => p.status === "ISSUED") || list[0];
       if (open) setSelectedPoId(String(open.id));
     }).catch(() => {});
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("online", syncOfflineQueue);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSelectFile = (f: File | null) => {
@@ -90,6 +145,32 @@ export default function DockUploadPage() {
     setSubmitting(true);
     setError(null);
     setResultDoc(null);
+
+    // Offline PWA Queue: store scan locally when Wi-Fi drops and auto-sync when online
+    if (typeof window !== "undefined" && !navigator.onLine) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const existing = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || "[]");
+          existing.push({
+            filename: targetFile.name,
+            mime: targetFile.type || "application/octet-stream",
+            dataUrl: String(reader.result || ""),
+            doc_type: targetType,
+            po_id: selectedPoId,
+            uploaded_by: uploadedBy,
+          });
+          localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(existing));
+          setOfflineQueueCount(existing.length);
+          setError("You are offline — scan queued locally and will auto-upload when Wi-Fi reconnects.");
+        } finally {
+          setSubmitting(false);
+        }
+      };
+      reader.readAsDataURL(targetFile);
+      return;
+    }
+
     try {
       const fd = new FormData();
       fd.append("file", targetFile);
@@ -145,7 +226,14 @@ export default function DockUploadPage() {
             One-tap camera scan or PDF upload for your department — asynchronously extracted &amp; routed by the Rules Engine.
           </p>
         </div>
-        <Badge variant="info">PWA Camera Ready</Badge>
+        <div className="flex items-center gap-2">
+          {offlineQueueCount > 0 && (
+            <Button size="sm" variant="outline" onClick={syncOfflineQueue}>
+              Sync {offlineQueueCount} Queued Scan{offlineQueueCount > 1 ? "s" : ""}
+            </Button>
+          )}
+          <Badge variant="info">PWA Offline &amp; Camera Ready</Badge>
+        </div>
       </div>
 
       {/* Step 1: Select Document Type */}

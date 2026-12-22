@@ -76,6 +76,7 @@ class TransferReason(str, enum.Enum):
     RECYCLE = "RECYCLE"
     DESTROY = "DESTROY"
     INTERNAL_MOVE = "INTERNAL_MOVE"
+    CONSUMPTION = "CONSUMPTION"
 
 
 class InvoiceMatchStatus(str, enum.Enum):
@@ -193,6 +194,7 @@ class Item(Base):
     max_ph: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     max_moisture: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     shelf_life_days: Mapped[int] = mapped_column(Integer, default=180)
+    min_stock_level: Mapped[float] = mapped_column(Float, default=100.0)
     requires_coa: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 

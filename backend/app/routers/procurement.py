@@ -171,6 +171,13 @@ async def upload_procurement_document(
 
     original_name = file.filename or "document.bin"
     ext = Path(original_name).suffix.lower() or ".bin"
+    allowed_exts = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tiff", ".tif", ".bmp", ".txt", ".json"}
+    if ext not in allowed_exts:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file extension '{ext}'. Allowed: {', '.join(sorted(allowed_exts))}",
+        )
+
     safe_stem = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in Path(original_name).stem)[:60]
     unique_filename = f"{safe_stem}_{uuid.uuid4().hex[:8]}{ext}"
     dest_path = upload_dir / unique_filename
@@ -178,6 +185,9 @@ async def upload_procurement_document(
     content = await file.read()
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    max_bytes = 15 * 1024 * 1024  # 15 MB security cap
+    if len(content) > max_bytes:
+        raise HTTPException(status_code=413, detail="Uploaded file exceeds 15 MB maximum limit")
     dest_path.write_bytes(content)
 
     doc = OCRDocument(

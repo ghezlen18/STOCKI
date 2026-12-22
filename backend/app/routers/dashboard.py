@@ -12,6 +12,7 @@ from app.models import (
     ConformityStatus,
     InvoiceMatchStatus,
     Item,
+    OCRDocType,
     OCRDocument,
     OCRStatus,
     POStatus,
@@ -19,13 +20,62 @@ from app.models import (
     PurchaseOrder,
     StockBatch,
     SupplierInvoice,
+    User,
 )
 from app.routers.inventory import _serialize_batch
 from app.routers.procurement import _serialize_doc
-from app.schemas import DashboardSummary
-from app.security import require_permission
+from app.schemas import DashboardSummary, NavBadgeCounts
+from app.security import get_allowed_doc_types, get_current_user, require_permission, user_has_permission
 
 router = APIRouter(prefix="/api/dashboard", tags=["Executive Dashboard"])
+
+
+@router.get("/badges", response_model=NavBadgeCounts)
+async def get_nav_badges(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lightweight real-time alert counts scoped to the signed-in user's department."""
+    counts = NavBadgeCounts()
+
+    if user_has_permission(current_user, "ocr_review"):
+        stmt = select(OCRDocument).where(OCRDocument.status == OCRStatus.NEEDS_REVIEW)
+        allowed_types = get_allowed_doc_types(current_user)
+        if allowed_types is not None:
+            enum_vals = [OCRDocType(t) for t in allowed_types if t in OCRDocType._value2member_map_]
+            stmt = stmt.where(OCRDocument.doc_type.in_(enum_vals))
+        counts.ocr_needs_review = len((await db.execute(stmt)).scalars().all())
+
+    if user_has_permission(current_user, "inventory"):
+        blocked = (
+            await db.execute(
+                select(StockBatch).where(StockBatch.conformity_status == ConformityStatus.BLOCKED)
+            )
+        ).scalars().all()
+        counts.blocked_batches = len(blocked)
+
+        items = (await db.execute(select(Item))).scalars().all()
+        conforming = (
+            await db.execute(
+                select(StockBatch).where(StockBatch.conformity_status == ConformityStatus.CONFORMING)
+            )
+        ).scalars().all()
+        qty_map: dict[int, float] = {}
+        for b in conforming:
+            qty_map[b.item_id] = qty_map.get(b.item_id, 0.0) + b.quantity
+        counts.low_stock_items = sum(1 for it in items if qty_map.get(it.id, 0.0) < it.min_stock_level)
+
+    if user_has_permission(current_user, "finance"):
+        pending_inv = (
+            await db.execute(
+                select(SupplierInvoice).where(
+                    SupplierInvoice.payment_status.in_([PaymentStatus.PENDING, PaymentStatus.ON_HOLD])
+                )
+            )
+        ).scalars().all()
+        counts.invoices_pending = len(pending_inv)
+
+    return counts
 
 
 @router.get("/summary", response_model=DashboardSummary)
