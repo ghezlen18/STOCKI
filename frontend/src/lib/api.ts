@@ -1,4 +1,5 @@
 import {
+  AnalyticsSummary,
   AuditLog,
   AuthUser,
   DashboardSummary,
@@ -118,6 +119,7 @@ export const api = {
 
   // Dashboard & Live Badges
   getDashboard: () => apiFetch<DashboardSummary>("/api/dashboard/summary"),
+  getAnalytics: () => apiFetch<AnalyticsSummary>("/api/dashboard/analytics"),
   getNavBadges: () => apiFetch<NavBadgeCounts>("/api/dashboard/badges"),
 
   // Procurement & OCR

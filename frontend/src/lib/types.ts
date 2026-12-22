@@ -311,6 +311,47 @@ export interface NavBadgeCounts {
   invoices_pending: number;
 }
 
+export interface SupplierScorecard {
+  supplier_id: number;
+  supplier_code: string;
+  supplier_name: string;
+  country?: string | null;
+  total_pos: number;
+  total_spend: number;
+  total_batches: number;
+  conforming_batches: number;
+  blocked_batches: number;
+  quality_pass_rate: number;
+  total_invoices: number;
+  matched_invoices: number;
+  discrepancy_invoices: number;
+  invoice_accuracy_rate: number;
+  overall_score: number;
+  grade: "A" | "B" | "C" | "D";
+}
+
+export interface OCRTypeStat {
+  doc_type: string;
+  total: number;
+  approved: number;
+  needs_review: number;
+  rejected: number;
+  avg_confidence: number;
+}
+
+export interface WarehouseZoneStat {
+  warehouse_type: string;
+  batch_count: number;
+  total_units: number;
+  estimated_value: number;
+}
+
+export interface AnalyticsSummary {
+  supplier_scorecards: SupplierScorecard[];
+  ocr_by_type: OCRTypeStat[];
+  warehouse_zones: WarehouseZoneStat[];
+}
+
 export interface DashboardSummary {
   pending_pos: number;
   total_pos: number;

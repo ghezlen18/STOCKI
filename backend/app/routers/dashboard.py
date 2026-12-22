@@ -19,12 +19,22 @@ from app.models import (
     PaymentStatus,
     PurchaseOrder,
     StockBatch,
+    Supplier,
     SupplierInvoice,
     User,
+    Warehouse,
+    WarehouseType,
 )
 from app.routers.inventory import _serialize_batch
 from app.routers.procurement import _serialize_doc
-from app.schemas import DashboardSummary, NavBadgeCounts
+from app.schemas import (
+    AnalyticsSummary,
+    DashboardSummary,
+    NavBadgeCounts,
+    OCRTypeStat,
+    SupplierScorecard,
+    WarehouseZoneStat,
+)
 from app.security import get_allowed_doc_types, get_current_user, require_permission, user_has_permission
 
 router = APIRouter(prefix="/api/dashboard", tags=["Executive Dashboard"])
@@ -156,4 +166,119 @@ async def get_dashboard_summary(
         total_inventory_value=total_inv_value,
         recent_documents=[_serialize_doc(d) for d in docs[:6]],
         blocked_batch_alerts=[_serialize_batch(b) for b in blocked_batches[:5]],
+    )
+
+
+@router.get("/analytics", response_model=AnalyticsSummary)
+async def get_executive_analytics(
+    _user: User = Depends(require_permission("dashboard")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Computes Supplier Quality & Compliance Scorecards, OCR performance breakdown by
+    document type, and Warehouse Zone inventory distribution.
+    """
+    suppliers = (await db.execute(select(Supplier).order_by(Supplier.name))).scalars().all()
+    pos = (await db.execute(select(PurchaseOrder))).scalars().all()
+    batches = (
+        await db.execute(
+            select(StockBatch).options(selectinload(StockBatch.item), selectinload(StockBatch.warehouse))
+        )
+    ).scalars().all()
+    invoices = (await db.execute(select(SupplierInvoice))).scalars().all()
+    docs = (await db.execute(select(OCRDocument))).scalars().all()
+
+    po_to_supplier = {p.id: p.supplier_id for p in pos}
+
+    # 1. Supplier Scorecards
+    scorecards: list[SupplierScorecard] = []
+    for sup in suppliers:
+        sup_pos = [p for p in pos if p.supplier_id == sup.id]
+        sup_po_ids = {p.id for p in sup_pos}
+        total_spend = round(sum(p.total_amount for p in sup_pos), 2)
+
+        sup_batches = [b for b in batches if b.po_id in sup_po_ids]
+        conforming_b = sum(1 for b in sup_batches if b.conformity_status == ConformityStatus.CONFORMING)
+        blocked_b = sum(
+            1
+            for b in sup_batches
+            if b.conformity_status in (ConformityStatus.BLOCKED, ConformityStatus.DESTROYED, ConformityStatus.RECYCLED)
+        )
+        total_b = len(sup_batches)
+        quality_rate = round((conforming_b / total_b) * 100.0, 1) if total_b > 0 else 100.0
+
+        sup_invs = [i for i in invoices if i.po_id in sup_po_ids or po_to_supplier.get(i.po_id) == sup.id]
+        matched_i = sum(1 for i in sup_invs if i.match_status == InvoiceMatchStatus.MATCHED)
+        disc_i = sum(1 for i in sup_invs if i.match_status == InvoiceMatchStatus.DISCREPANCY)
+        total_i = len(sup_invs)
+        inv_acc = round((matched_i / total_i) * 100.0, 1) if total_i > 0 else 100.0
+
+        overall = round(quality_rate * 0.55 + inv_acc * 0.45, 1)
+        grade = "A" if overall >= 90 else ("B" if overall >= 75 else ("C" if overall >= 60 else "D"))
+
+        scorecards.append(
+            SupplierScorecard(
+                supplier_id=sup.id,
+                supplier_code=sup.code,
+                supplier_name=sup.name,
+                country=sup.country,
+                total_pos=len(sup_pos),
+                total_spend=total_spend,
+                total_batches=total_b,
+                conforming_batches=conforming_b,
+                blocked_batches=blocked_b,
+                quality_pass_rate=quality_rate,
+                total_invoices=total_i,
+                matched_invoices=matched_i,
+                discrepancy_invoices=disc_i,
+                invoice_accuracy_rate=inv_acc,
+                overall_score=overall,
+                grade=grade,
+            )
+        )
+
+    scorecards.sort(key=lambda s: (-s.overall_score, -s.total_spend))
+
+    # 2. OCR Breakdown by Document Type
+    ocr_by_type: list[OCRTypeStat] = []
+    for dt in OCRDocType:
+        subset = [d for d in docs if d.doc_type == dt]
+        total = len(subset)
+        avg_c = round((sum(d.confidence_score for d in subset) / total) * 100.0, 1) if total else 0.0
+        ocr_by_type.append(
+            OCRTypeStat(
+                doc_type=dt.value,
+                total=total,
+                approved=sum(1 for d in subset if d.status == OCRStatus.APPROVED),
+                needs_review=sum(1 for d in subset if d.status == OCRStatus.NEEDS_REVIEW),
+                rejected=sum(1 for d in subset if d.status == OCRStatus.REJECTED),
+                avg_confidence=avg_c,
+            )
+        )
+
+    # 3. Warehouse Zone Inventory Distribution
+    warehouse_zones: list[WarehouseZoneStat] = []
+    for wt in WarehouseType:
+        zone_batches = [
+            b
+            for b in batches
+            if b.warehouse
+            and b.warehouse.warehouse_type == wt
+            and b.conformity_status in (ConformityStatus.CONFORMING, ConformityStatus.BLOCKED)
+        ]
+        units = round(sum(b.quantity for b in zone_batches), 2)
+        val = round(sum(b.quantity * (b.item.standard_unit_price if b.item else 0.0) for b in zone_batches), 2)
+        warehouse_zones.append(
+            WarehouseZoneStat(
+                warehouse_type=wt.value,
+                batch_count=len(zone_batches),
+                total_units=units,
+                estimated_value=val,
+            )
+        )
+
+    return AnalyticsSummary(
+        supplier_scorecards=scorecards,
+        ocr_by_type=ocr_by_type,
+        warehouse_zones=warehouse_zones,
     )

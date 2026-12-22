@@ -13,6 +13,8 @@ import {
   Truck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
 const DEMO_ACCOUNTS = [
@@ -71,6 +73,7 @@ const DEMO_ACCOUNTS = [
 export default function LoginPage() {
   const router = useRouter();
   const { login, getHomeRoute } = useAuth();
+  const { t } = useLanguage();
   const [email, setEmail] = useState("admin@erp-holistic.io");
   const [password, setPassword] = useState("admin123");
   const [submitting, setSubmitting] = useState(false);
@@ -95,7 +98,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-8">
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-8 gap-4">
+      <div className="w-full max-w-5xl flex justify-end">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Standard Credential Sign-in */}
         <Card className="lg:col-span-5 shadow-md">
@@ -105,8 +111,8 @@ export default function LoginPage() {
                 <Layers className="h-6 w-6" />
               </div>
               <div>
-                <CardTitle className="text-xl">Holistic Web ERP</CardTitle>
-                <CardDescription>Department Role-Based Access Portal</CardDescription>
+                <CardTitle className="text-xl">{t("appName")}</CardTitle>
+                <CardDescription>{t("loginSubtitle")}</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -114,7 +120,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Corporate Email
+                  {t("corporateEmail")}
                 </label>
                 <Input
                   type="email"
@@ -125,7 +131,7 @@ export default function LoginPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Password
+                  {t("password")}
                 </label>
                 <Input
                   type="password"
@@ -144,18 +150,18 @@ export default function LoginPage() {
               <Button type="submit" size="lg" className="w-full" disabled={submitting}>
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Authenticating...
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t("authenticating")}
                   </>
                 ) : (
                   <>
-                    <Lock className="h-4 w-4" /> Sign In to Department
+                    <Lock className="h-4 w-4" /> {t("signInBtn")}
                   </>
                 )}
               </Button>
             </form>
 
             <div className="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500">
-              Every action (uploads, HITL edits, quality releases, invoice payments, and rule updates) is cryptographically attributed to your signed-in account in the <strong>Audit Trail</strong>.
+              {t("auditFootnote")}
             </div>
           </CardContent>
         </Card>
@@ -163,10 +169,8 @@ export default function LoginPage() {
         {/* Right: Quick One-Click Department Switcher */}
         <Card className="lg:col-span-7 shadow-md">
           <CardHeader>
-            <CardTitle>Quick Department Access (Demo Accounts)</CardTitle>
-            <CardDescription>
-              Click any department role below to sign in instantly and verify its scoped privileges.
-            </CardDescription>
+            <CardTitle>{t("quickAccessTitle")}</CardTitle>
+            <CardDescription>{t("quickAccessDesc")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {DEMO_ACCOUNTS.map((acc) => {

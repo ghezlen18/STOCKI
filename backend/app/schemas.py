@@ -346,6 +346,47 @@ class NavBadgeCounts(BaseModel):
     invoices_pending: int = 0
 
 
+class SupplierScorecard(BaseModel):
+    supplier_id: int
+    supplier_code: str
+    supplier_name: str
+    country: Optional[str] = None
+    total_pos: int
+    total_spend: float
+    total_batches: int
+    conforming_batches: int
+    blocked_batches: int
+    quality_pass_rate: float
+    total_invoices: int
+    matched_invoices: int
+    discrepancy_invoices: int
+    invoice_accuracy_rate: float
+    overall_score: float
+    grade: str
+
+
+class OCRTypeStat(BaseModel):
+    doc_type: str
+    total: int
+    approved: int
+    needs_review: int
+    rejected: int
+    avg_confidence: float
+
+
+class WarehouseZoneStat(BaseModel):
+    warehouse_type: str
+    batch_count: int
+    total_units: float
+    estimated_value: float
+
+
+class AnalyticsSummary(BaseModel):
+    supplier_scorecards: list[SupplierScorecard] = []
+    ocr_by_type: list[OCRTypeStat] = []
+    warehouse_zones: list[WarehouseZoneStat] = []
+
+
 # ---------------------------------------------------------------------------
 # Finance Schemas
 # ---------------------------------------------------------------------------

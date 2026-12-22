@@ -21,25 +21,28 @@ import {
 import { api } from "@/lib/api";
 import { NavBadgeCounts } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Badge, Button, Card, CardContent } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboard, perm: "dashboard" },
-  { href: "/dock-upload", label: "Scan & Upload", shortLabel: "Scan", icon: Camera, perm: "dock_upload" },
-  { href: "/ocr-review", label: "OCR HITL Review", shortLabel: "Review", icon: ClipboardCheck, perm: "ocr_review" },
-  { href: "/inventory", label: "FEFO Inventory", shortLabel: "Stock", icon: Package, perm: "inventory" },
-  { href: "/procurement", label: "Purchase Orders", shortLabel: "POs", icon: FileSpreadsheet, perm: "procurement" },
-  { href: "/finance", label: "Finance & AP", shortLabel: "Finance", icon: Receipt, perm: "finance" },
-  { href: "/audit", label: "Audit Trail", shortLabel: "Audit", icon: History, perm: "audit_view" },
-  { href: "/rules", label: "Rules Engine", shortLabel: "Rules", icon: Sliders, perm: "rules_manage" },
-  { href: "/users", label: "Users & Roles", shortLabel: "Users", icon: Users, perm: "users_manage" },
+  { href: "/dashboard", labelKey: "nav_dashboard", shortKey: "nav_dashboard_short", icon: LayoutDashboard, perm: "dashboard" },
+  { href: "/dock-upload", labelKey: "nav_scan", shortKey: "nav_scan_short", icon: Camera, perm: "dock_upload" },
+  { href: "/ocr-review", labelKey: "nav_review", shortKey: "nav_review_short", icon: ClipboardCheck, perm: "ocr_review" },
+  { href: "/inventory", labelKey: "nav_inventory", shortKey: "nav_inventory_short", icon: Package, perm: "inventory" },
+  { href: "/procurement", labelKey: "nav_procurement", shortKey: "nav_procurement_short", icon: FileSpreadsheet, perm: "procurement" },
+  { href: "/finance", labelKey: "nav_finance", shortKey: "nav_finance_short", icon: Receipt, perm: "finance" },
+  { href: "/audit", labelKey: "nav_audit", shortKey: "nav_audit_short", icon: History, perm: "audit_view" },
+  { href: "/rules", labelKey: "nav_rules", shortKey: "nav_rules_short", icon: Sliders, perm: "rules_manage" },
+  { href: "/users", labelKey: "nav_users", shortKey: "nav_users_short", icon: Users, perm: "users_manage" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout, hasPermission, getHomeRoute } = useAuth();
+  const { t } = useLanguage();
   const [badges, setBadges] = useState<NavBadgeCounts>({
     ocr_needs_review: 0,
     blocked_batches: 0,
@@ -50,7 +53,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isLoginPage = pathname === "/login";
 
-  // Register PWA Service Worker & track online/offline status
   useEffect(() => {
     if (typeof window === "undefined") return;
     setOffline(!navigator.onLine);
@@ -67,7 +69,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Poll real-time department-scoped sidebar notification badges
   useEffect(() => {
     if (!user || isLoginPage) return;
     let active = true;
@@ -100,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (loading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
-        Verifying department credentials...
+        {t("authenticating")}
       </div>
     );
   }
@@ -118,19 +119,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white z-30">
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-200">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+      {/* Desktop Sidebar (RTL-safe logical positioning: start-0, border-e) */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:start-0 border-e border-slate-200 bg-white z-30">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shrink-0">
             <Layers className="h-5 w-5" />
           </div>
-          <div>
-            <div className="font-bold text-slate-900 text-sm leading-tight">Holistic ERP</div>
-            <div className="text-[11px] font-medium text-slate-500">Department RBAC Active</div>
+          <div className="min-w-0">
+            <div className="font-bold text-slate-900 text-sm leading-tight truncate">{t("appName")}</div>
+            <div className="text-[11px] font-medium text-slate-500 truncate">{t("appSubtitle")}</div>
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {/* Language Switcher EN / FR / AR */}
+        <div className="px-4 pt-3 pb-1 flex justify-center">
+          <LanguageSwitcher className="w-full justify-between" />
+        </div>
+
+        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {allowedNav.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -156,7 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon className={cn("h-4 w-4 shrink-0", active ? "text-blue-600" : "text-slate-400")} />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.labelKey)}</span>
                 </span>
                 {badgeCount > 0 && (
                   <span
@@ -178,7 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {offline && (
           <div className="mx-3 mb-2 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-semibold text-amber-900 flex items-center gap-2">
             <WifiOff className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-            Offline PWA Mode — Scans will queue
+            {t("offlineBanner")}
           </div>
         )}
 
@@ -194,34 +200,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <Button variant="outline" size="sm" className="w-full" onClick={handleLogout}>
-            <LogOut className="h-3.5 w-3.5" /> Switch Department / Sign Out
+            <LogOut className="h-3.5 w-3.5" /> {t("switchDept")}
           </Button>
         </div>
       </aside>
 
       {/* Mobile / Tablet Top Bar */}
-      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 backdrop-blur px-3 py-2.5">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shrink-0">
             <Layers className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-slate-900 text-sm leading-none truncate">
+            <div className="font-bold text-slate-900 text-xs leading-none truncate">
               {user.full_name}
             </div>
             <div className="text-[10px] text-slate-500 truncate">
-              {user.department} • {user.role?.name}
+              {user.role?.name}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <LanguageSwitcher />
           {hasPermission("dock_upload") && (
             <Link
               href="/dock-upload"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white"
             >
               <Camera className="h-3.5 w-3.5" />
-              Scan
+              <span className="hidden sm:inline">{t("quickScan")}</span>
             </Link>
           )}
           <Button variant="outline" size="sm" onClick={handleLogout}>
@@ -230,8 +237,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Main Content or 403 Department Guard */}
-      <main className="flex-1 lg:pl-64 pb-20 lg:pb-8">
+      {/* Main Content (RTL-safe logical padding: lg:ps-64) */}
+      <main className="flex-1 lg:ps-64 pb-20 lg:pb-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
           {routeAuthorized ? (
             children
@@ -242,17 +249,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <ShieldAlert className="h-6 w-6" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-rose-900">Department Access Restricted (403)</h2>
+                  <h2 className="text-lg font-bold text-rose-900">{t("accessRestricted")}</h2>
                   <p className="text-sm text-rose-700 mt-1">
-                    Your account (<strong>{user.department}</strong> — <span className="font-mono">{user.role?.name}</span>) does not have privilege to access <strong>{currentRouteMeta?.label}</strong>.
+                    <strong>{user.department}</strong> (<span className="font-mono">{user.role?.name}</span>)
                   </p>
                 </div>
-                <div className="flex justify-center gap-2">
+                <div className="flex justify-center gap-2 flex-wrap">
                   <Button onClick={() => router.push(getHomeRoute(user))}>
-                    Go to My Department Workspace
+                    {t("goToMyWorkspace")}
                   </Button>
                   <Button variant="outline" onClick={handleLogout}>
-                    Switch Account
+                    {t("switchAccount")}
                   </Button>
                 </div>
               </CardContent>
@@ -261,10 +268,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* Mobile / Tablet Bottom Navigation (Filtered by Role) */}
-      <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white flex justify-around py-1.5 px-1"
-      >
+      {/* Mobile / Tablet Bottom Navigation */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white flex justify-around py-1.5 px-1">
         {allowedNav.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
@@ -278,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             >
               <Icon className="h-4 w-4" />
-              <span>{item.shortLabel}</span>
+              <span>{t(item.shortKey)}</span>
             </Link>
           );
         })}

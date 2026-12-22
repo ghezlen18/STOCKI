@@ -334,4 +334,12 @@ async def test_duplicate_invoice_guard_upload_security_and_badges(client: AsyncC
     assert badges.json()["blocked_batches"] >= 1
     assert badges.json()["ocr_needs_review"] >= 2
 
+    # Executive Analytics & Supplier Scorecard endpoint
+    analytics = await client.get("/api/dashboard/analytics", headers=admin_hdr)
+    assert analytics.status_code == 200
+    an_data = analytics.json()
+    assert len(an_data["supplier_scorecards"]) >= 3
+    assert len(an_data["ocr_by_type"]) == 4
+    assert len(an_data["warehouse_zones"]) == 3
+
 
