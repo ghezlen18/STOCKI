@@ -15,8 +15,6 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
-import { MriglaLogo } from "@/components/MriglaLogo";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
 const DEMO_ACCOUNTS = [
@@ -100,25 +98,24 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="h-1.5 w-full mrigla-gradient-bar" />
-      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 gap-4">
-        <div className="w-full max-w-5xl flex flex-wrap items-center justify-end gap-2">
-          <ThemeSwitcher />
-          <LanguageSwitcher />
-        </div>
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Standard Credential Sign-in */}
-          <Card className="lg:col-span-5 shadow-md overflow-hidden">
-            <CardHeader className="space-y-3 pb-4">
-              <div className="flex items-center gap-3">
-                <MriglaLogo size={46} />
-                <div>
-                  <CardTitle className="text-xl font-extrabold tracking-tight">{t("appName")}</CardTitle>
-                  <CardDescription>{t("loginSubtitle")}</CardDescription>
-                </div>
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-8 gap-4">
+      <div className="w-full max-w-5xl flex justify-end">
+        <LanguageSwitcher />
+      </div>
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Standard Credential Sign-in */}
+        <Card className="lg:col-span-5 shadow-md">
+          <CardHeader className="space-y-3 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                <Layers className="h-6 w-6" />
               </div>
-            </CardHeader>
+              <div>
+                <CardTitle className="text-xl">{t("appName")}</CardTitle>
+                <CardDescription>{t("loginSubtitle")}</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -210,7 +207,6 @@ export default function LoginPage() {
             })}
           </CardContent>
         </Card>
-      </div>
       </div>
     </div>
   );

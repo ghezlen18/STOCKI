@@ -12,28 +12,19 @@ const OPTIONS: Array<{ code: Locale; label: string }> = [
   { code: "ar", label: "عربي" },
 ];
 
-export function LanguageSwitcher({
-  dark = false,
-  className,
-}: {
-  dark?: boolean;
-  className?: string;
-}) {
+export function LanguageSwitcher({ className }: { className?: string }) {
   const { locale, setLocale } = useLanguage();
 
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-xl border p-1 text-xs",
-        dark
-          ? "border-white/15 bg-white/10 text-white"
-          : "border-slate-200 bg-slate-100 text-slate-700",
+        "inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs",
         className
       )}
       role="group"
       aria-label="Language selector"
     >
-      <Globe className={cn("h-3.5 w-3.5 mx-1.5 shrink-0", dark ? "text-white/70" : "text-slate-400")} />
+      <Globe className="h-3.5 w-3.5 text-slate-400 mx-1.5 shrink-0" />
       {OPTIONS.map((opt) => {
         const active = locale === opt.code;
         return (
@@ -42,11 +33,9 @@ export function LanguageSwitcher({
             type="button"
             onClick={() => setLocale(opt.code)}
             className={cn(
-              "px-2 py-1 rounded-lg font-semibold transition-all",
+              "px-2 py-1 rounded-md font-semibold transition-all",
               active
-                ? "bg-white text-slate-900 shadow-sm"
-                : dark
-                ? "text-white/75 hover:text-white hover:bg-white/10"
+                ? "bg-white text-blue-700 shadow-sm"
                 : "text-slate-600 hover:text-slate-900"
             )}
           >
