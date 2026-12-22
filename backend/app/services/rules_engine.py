@@ -738,7 +738,7 @@ class DecisionRulesEngine:
         inv = res.scalars().first()
 
         subtotal = float(extracted.get("subtotal_amount", po.total_amount))
-        tax = float(extracted.get("tax_amount", round(subtotal * 0.2, 2)))
+        tax = float(extracted.get("tax_amount", round(subtotal * 0.19, 2)))
         total = float(extracted.get("total_amount", round(subtotal + tax, 2)))
         terms = po.supplier.payment_terms_days if po.supplier else 30
 

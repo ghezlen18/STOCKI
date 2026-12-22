@@ -112,7 +112,7 @@ export default function ProcurementPage() {
       await api.createPO({
         po_number: poNumber,
         supplier_id: Number(poSupplierId),
-        currency: "EUR",
+        currency: "DZD",
         notes: poNotes,
         items: poLines
           .filter((l) => l.item_id)

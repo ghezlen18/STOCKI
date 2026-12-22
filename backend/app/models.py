@@ -247,7 +247,7 @@ class PurchaseOrder(Base):
     supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"), nullable=False, index=True)
     order_date: Mapped[date] = mapped_column(Date, default=date.today)
     expected_delivery_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
-    currency: Mapped[str] = mapped_column(String(8), default="EUR")
+    currency: Mapped[str] = mapped_column(String(8), default="DZD")
     total_amount: Mapped[float] = mapped_column(Float, default=0.0)
     status: Mapped[POStatus] = mapped_column(Enum(POStatus), default=POStatus.ISSUED, index=True)
     notes: Mapped[Optional[str]] = mapped_column(Text)

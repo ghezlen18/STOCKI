@@ -109,7 +109,7 @@ export function SplitScreenOCRReview() {
       const subtotal = Number(
         items.reduce((acc, it) => acc + Number(it.quantity || 0) * Number(it.unit_price || 0), 0).toFixed(2)
       );
-      const tax = Number((subtotal * 0.2).toFixed(2));
+      const tax = Number((subtotal * 0.19).toFixed(2));
       const next = {
         ...prev,
         line_items: items,

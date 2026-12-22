@@ -171,12 +171,12 @@ async def test_three_way_match_invoice_discrepancy_and_hitl_approval(client: Asy
     assert doc["status"] == "NEEDS_REVIEW"
     assert doc["rule_evaluation_json"]["three_way_match"]["passed"] is False
 
-    # Finance specialist corrects quantity in HITL review
+    # Finance specialist corrects quantity in HITL review (20 rolls * 21,500 DA = 430,000 DA)
     corrected = dict(doc["extracted_json"])
     corrected["line_items"][0]["quantity"] = 20.0
-    corrected["subtotal_amount"] = 2900.0
-    corrected["tax_amount"] = 580.0
-    corrected["total_amount"] = 3480.0
+    corrected["subtotal_amount"] = 430000.0
+    corrected["tax_amount"] = 81700.0
+    corrected["total_amount"] = 511700.0
 
     rev = await client.post(
         f"/api/procurement/documents/{doc['id']}/review",

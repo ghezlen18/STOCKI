@@ -190,7 +190,7 @@ class PurchaseOrderCreate(BaseModel):
     supplier_id: int
     order_date: Optional[date] = None
     expected_delivery_date: Optional[date] = None
-    currency: str = "EUR"
+    currency: str = "DZD"
     notes: Optional[str] = None
     items: list[POItemCreate] = Field(default_factory=list)
 

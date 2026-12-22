@@ -325,7 +325,7 @@ async def seed_database(db: AsyncSession) -> None:
         name="Organic Alkalized Cocoa Powder (10-12% Fat)",
         category=ItemCategory.RAW_MATERIAL,
         unit_of_measure="kg",
-        standard_unit_price=8.50,
+        standard_unit_price=1250.0,
         min_brix=None,
         max_brix=None,
         min_ph=6.8,
@@ -340,7 +340,7 @@ async def seed_database(db: AsyncSession) -> None:
         name="High-Purity Glucose Syrup DE42",
         category=ItemCategory.RAW_MATERIAL,
         unit_of_measure="kg",
-        standard_unit_price=1.85,
+        standard_unit_price=280.0,
         min_brix=78.0,
         max_brix=82.0,
         min_ph=4.5,
@@ -355,7 +355,7 @@ async def seed_database(db: AsyncSession) -> None:
         name="Concentrated Citrus Puree 65°Bx",
         category=ItemCategory.RAW_MATERIAL,
         unit_of_measure="kg",
-        standard_unit_price=4.20,
+        standard_unit_price=620.0,
         min_brix=63.0,
         max_brix=67.0,
         min_ph=2.8,
@@ -370,7 +370,7 @@ async def seed_database(db: AsyncSession) -> None:
         name="Barrier Laminate Packaging Film (420mm)",
         category=ItemCategory.PACKAGING,
         unit_of_measure="roll",
-        standard_unit_price=145.00,
+        standard_unit_price=21500.0,
         max_moisture=2.0,
         shelf_life_days=730,
         min_stock_level=50.0,
@@ -386,14 +386,14 @@ async def seed_database(db: AsyncSession) -> None:
         ]
     )
 
-    # 6. Purchase Orders
+    # 6. Purchase Orders (Algerian Dinar — DZD / DA)
     po1 = PurchaseOrder(
         po_number="PO-2026-001",
         supplier_id=sup_agro.id,
         order_date=today - timedelta(days=5),
         expected_delivery_date=today,
-        currency="EUR",
-        total_amount=4250.00,
+        currency="DZD",
+        total_amount=625000.00,
         status=POStatus.RECEIVED,
         notes="Priority production batch — Cocoa Powder",
     )
@@ -402,8 +402,8 @@ async def seed_database(db: AsyncSession) -> None:
         supplier_id=sup_bio.id,
         order_date=today - timedelta(days=4),
         expected_delivery_date=today,
-        currency="EUR",
-        total_amount=5550.00,
+        currency="DZD",
+        total_amount=840000.00,
         status=POStatus.DISCREPANCY,
         notes="Glucose Syrup delivery — COA moisture & Brix check flagged",
     )
@@ -412,8 +412,8 @@ async def seed_database(db: AsyncSession) -> None:
         supplier_id=sup_agro.id,
         order_date=today - timedelta(days=2),
         expected_delivery_date=today + timedelta(days=1),
-        currency="EUR",
-        total_amount=6300.00,
+        currency="DZD",
+        total_amount=930000.00,
         status=POStatus.DISCREPANCY,
         notes="Citrus Puree — Invoice quantity variance under HITL review",
     )
@@ -422,8 +422,8 @@ async def seed_database(db: AsyncSession) -> None:
         supplier_id=sup_pack.id,
         order_date=today - timedelta(days=1),
         expected_delivery_date=today + timedelta(days=3),
-        currency="EUR",
-        total_amount=2900.00,
+        currency="DZD",
+        total_amount=430000.00,
         status=POStatus.ISSUED,
         notes="Open PO ready for dock scanning & upload testing",
     )
@@ -432,10 +432,10 @@ async def seed_database(db: AsyncSession) -> None:
 
     db.add_all(
         [
-            POItem(po_id=po1.id, item_id=item_cocoa.id, ordered_quantity=500, received_quantity=500, unit_price=8.50),
-            POItem(po_id=po2.id, item_id=item_syrup.id, ordered_quantity=3000, received_quantity=0, unit_price=1.85),
-            POItem(po_id=po3.id, item_id=item_fruit.id, ordered_quantity=1500, received_quantity=1500, unit_price=4.20),
-            POItem(po_id=po4.id, item_id=item_foil.id, ordered_quantity=20, received_quantity=0, unit_price=145.00),
+            POItem(po_id=po1.id, item_id=item_cocoa.id, ordered_quantity=500, received_quantity=500, unit_price=1250.0),
+            POItem(po_id=po2.id, item_id=item_syrup.id, ordered_quantity=3000, received_quantity=0, unit_price=280.0),
+            POItem(po_id=po3.id, item_id=item_fruit.id, ordered_quantity=1500, received_quantity=1500, unit_price=620.0),
+            POItem(po_id=po4.id, item_id=item_foil.id, ordered_quantity=20, received_quantity=0, unit_price=21500.0),
         ]
     )
 
@@ -493,11 +493,11 @@ async def seed_database(db: AsyncSession) -> None:
             "Item SKU:        RM-CITRUS-03",
             "Description:     Concentrated Citrus Puree 65°Bx",
             "Billed Qty:      1620.0 kg  (PO Ordered: 1500.0 kg -> +8.0% VARIANCE)",
-            "Unit Price:      4.55 EUR   (PO Price: 4.20 EUR -> +8.3% VARIANCE)",
+            "Unit Price:      670.00 DA  (PO Price: 620.00 DA -> +8.1% VARIANCE)",
             "---",
-            "Subtotal:        7,371.00 EUR  (PO Total: 6,300.00 EUR)",
-            "VAT (20%):       1,474.20 EUR",
-            "TOTAL DUE:       8,845.20 EUR",
+            "Subtotal:        1,085,400.00 DA  (PO Total: 930,000.00 DA)",
+            "TVA (19%):       206,226.00 DA",
+            "TOTAL DUE:       1,291,626.00 DA",
             "---",
             "OCR Note: Right-margin smudge near quantity column (Confidence: 79%).",
         ],
@@ -521,14 +521,14 @@ async def seed_database(db: AsyncSession) -> None:
             "po_number": "PO-2026-001",
             "supplier_name": sup_agro.name,
             "document_date": (today - timedelta(days=1)).isoformat(),
-            "currency": "EUR",
-            "subtotal_amount": 4250.0,
-            "tax_amount": 850.0,
-            "total_amount": 5100.0,
+            "currency": "DZD",
+            "subtotal_amount": 625000.0,
+            "tax_amount": 118750.0,
+            "total_amount": 743750.0,
             "lot_number": "LOT-COCOA-2601",
             "expiry_date": (today + timedelta(days=240)).isoformat(),
             "line_items": [
-                {"item_id": item_cocoa.id, "sku": "RM-COCOA-01", "name": item_cocoa.name, "quantity": 500.0, "unit": "kg", "unit_price": 8.50}
+                {"item_id": item_cocoa.id, "sku": "RM-COCOA-01", "name": item_cocoa.name, "quantity": 500.0, "unit": "kg", "unit_price": 1250.0}
             ],
             "coa_metrics": {"ph": 7.1, "moisture": 3.6},
         },
@@ -558,14 +558,14 @@ async def seed_database(db: AsyncSession) -> None:
             "po_number": "PO-2026-002",
             "supplier_name": sup_bio.name,
             "document_date": today.isoformat(),
-            "currency": "EUR",
-            "subtotal_amount": 5550.0,
-            "tax_amount": 1110.0,
-            "total_amount": 6660.0,
+            "currency": "DZD",
+            "subtotal_amount": 840000.0,
+            "tax_amount": 159600.0,
+            "total_amount": 999600.0,
             "lot_number": "LOT-GLUC-8821",
             "expiry_date": (today + timedelta(days=165)).isoformat(),
             "line_items": [
-                {"item_id": item_syrup.id, "sku": "RM-GLUC-02", "name": item_syrup.name, "quantity": 3000.0, "unit": "kg", "unit_price": 1.85}
+                {"item_id": item_syrup.id, "sku": "RM-GLUC-02", "name": item_syrup.name, "quantity": 3000.0, "unit": "kg", "unit_price": 280.0}
             ],
             "coa_metrics": {"brix": 74.2, "ph": 5.1, "moisture": 24.8},
         },
@@ -610,14 +610,14 @@ async def seed_database(db: AsyncSession) -> None:
             "po_number": "PO-2026-003",
             "supplier_name": sup_agro.name,
             "document_date": today.isoformat(),
-            "currency": "EUR",
-            "subtotal_amount": 7371.0,
-            "tax_amount": 1474.2,
-            "total_amount": 8845.2,
+            "currency": "DZD",
+            "subtotal_amount": 1085400.0,
+            "tax_amount": 206226.0,
+            "total_amount": 1291626.0,
             "lot_number": "LOT-CIT-5502",
             "expiry_date": (today + timedelta(days=21)).isoformat(),
             "line_items": [
-                {"item_id": item_fruit.id, "sku": "RM-CITRUS-03", "name": item_fruit.name, "quantity": 1620.0, "unit": "kg", "unit_price": 4.55}
+                {"item_id": item_fruit.id, "sku": "RM-CITRUS-03", "name": item_fruit.name, "quantity": 1620.0, "unit": "kg", "unit_price": 670.0}
             ],
             "coa_metrics": {},
         },
@@ -631,7 +631,7 @@ async def seed_database(db: AsyncSession) -> None:
                 "price_variance_pct": 8.33,
                 "discrepancies": [
                     {"field": "quantity", "sku": "RM-CITRUS-03", "expected": 1500.0, "actual": 1620.0, "variance_pct": 8.0, "tolerance_pct": 2.0, "message": "Quantity variance 8.0% exceeds ±2.0% tolerance"},
-                    {"field": "unit_price", "sku": "RM-CITRUS-03", "expected": 4.2, "actual": 4.55, "variance_pct": 8.33, "tolerance_pct": 2.0, "message": "Unit price variance 8.33% exceeds ±2.0% tolerance"},
+                    {"field": "unit_price", "sku": "RM-CITRUS-03", "expected": 620.0, "actual": 670.0, "variance_pct": 8.06, "tolerance_pct": 2.0, "message": "Unit price variance 8.06% exceeds ±2.0% tolerance"},
                 ],
             },
             "routing_decision": "NEEDS_HUMAN_REVIEW_DISCREPANCY",
@@ -752,9 +752,9 @@ async def seed_database(db: AsyncSession) -> None:
                 ocr_document_id=doc1.id,
                 invoice_date=today - timedelta(days=1),
                 due_date=today + timedelta(days=29),
-                subtotal_amount=4250.0,
-                tax_amount=850.0,
-                total_amount=5100.0,
+                subtotal_amount=625000.0,
+                tax_amount=118750.0,
+                total_amount=743750.0,
                 match_status=InvoiceMatchStatus.MATCHED,
                 payment_status=PaymentStatus.APPROVED,
             ),
@@ -764,15 +764,15 @@ async def seed_database(db: AsyncSession) -> None:
                 ocr_document_id=doc3.id,
                 invoice_date=today,
                 due_date=today + timedelta(days=30),
-                subtotal_amount=7371.0,
-                tax_amount=1474.2,
-                total_amount=8845.2,
+                subtotal_amount=1085400.0,
+                tax_amount=206226.0,
+                total_amount=1291626.0,
                 match_status=InvoiceMatchStatus.DISCREPANCY,
                 payment_status=PaymentStatus.ON_HOLD,
                 discrepancy_details={
                     "discrepancies": [
                         {"field": "quantity", "expected": 1500.0, "actual": 1620.0, "variance_pct": 8.0},
-                        {"field": "unit_price", "expected": 4.2, "actual": 4.55, "variance_pct": 8.33},
+                        {"field": "unit_price", "expected": 620.0, "actual": 670.0, "variance_pct": 8.06},
                     ]
                 },
             ),

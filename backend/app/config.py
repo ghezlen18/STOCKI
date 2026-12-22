@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
     USE_CELERY: bool = False  # Set True when Celery + Redis worker is running (Docker default: True)
 
-    # OCR Engine configuration: "hybrid" | "paddleocr" | "docling" | "vision_llm" | "mock"
-    OCR_PROVIDER: str = "hybrid"
+    # OCR Engine configuration: "paddleocr" | "hybrid" | "gemini_vision" | "docling" | "vision_llm"
+    OCR_PROVIDER: str = "paddleocr"
     VISION_LLM_API_KEY: str = ""
     VISION_LLM_BASE_URL: str = "https://api.openai.com/v1"
     VISION_LLM_MODEL: str = "gpt-4o-mini"

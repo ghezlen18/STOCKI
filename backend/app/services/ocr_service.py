@@ -144,7 +144,7 @@ def _build_extraction_prompt(doc_type: OCRDocType, po_context: Optional[dict[str
         "- po_number (string or null)\n"
         "- supplier_name (string)\n"
         "- document_date (YYYY-MM-DD)\n"
-        "- currency (3-letter code, e.g. EUR, USD)\n"
+        "- currency (3-letter code, e.g. DZD, EUR, USD)\n"
         "- subtotal_amount (number)\n"
         "- tax_amount (number)\n"
         "- total_amount (number)\n"
@@ -576,9 +576,9 @@ def _parse_text_to_structured_json(
         )
 
     calc_subtotal = round(sum(li["quantity"] * li["unit_price"] for li in line_items), 2)
-    subtotal = _find_float(r"Subtotal[:\s€$]*([0-9]+[.,]?[0-9]*)", raw_text) or calc_subtotal
-    tax_amount = _find_float(r"(?:Tax|VAT|TVA)[:\s€$]*([0-9]+[.,]?[0-9]*)", raw_text) or round(subtotal * 0.2, 2)
-    total_amount = _find_float(r"Total(?:\s+Amount)?[:\s€$]*([0-9]+[.,]?[0-9]*)", raw_text) or round(
+    subtotal = _find_float(r"Subtotal[:\s€$]*(?:DA|DZD)?\s*([0-9]+[.,]?[0-9]*)", raw_text) or calc_subtotal
+    tax_amount = _find_float(r"(?:Tax|VAT|TVA)[:\s€$]*(?:DA|DZD)?\s*([0-9]+[.,]?[0-9]*)", raw_text) or round(subtotal * 0.19, 2)
+    total_amount = _find_float(r"Total(?:\s+Amount)?[:\s€$]*(?:DA|DZD)?\s*([0-9]+[.,]?[0-9]*)", raw_text) or round(
         subtotal + tax_amount, 2
     )
 
@@ -629,7 +629,7 @@ def _parse_text_to_structured_json(
         "po_number": po_number,
         "supplier_name": supplier_name,
         "document_date": today.isoformat(),
-        "currency": ctx.get("currency", "EUR"),
+        "currency": ctx.get("currency", "DZD"),
         "subtotal_amount": subtotal,
         "tax_amount": tax_amount,
         "total_amount": total_amount,
