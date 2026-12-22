@@ -35,8 +35,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             className={cn(
               "px-2 py-1 rounded-md font-semibold transition-all",
               active
-                ? "bg-white text-blue-700 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-[#0F2942] shadow-sm"
+                : "text-slate-600 hover:text-[#0F2942]"
             )}
           >
             {opt.label}

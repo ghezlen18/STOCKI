@@ -2,8 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+/* MRIGLA ERP Logo Palette — Atlas Navy (#0F2942) + Mrigla Emerald (#059669 / #10B981) */
+:root {
+  --mrigla-navy: #0F2942;
+  --mrigla-navy-hover: #183D60;
+  --mrigla-navy-soft: #EEF3F8;
+  --mrigla-emerald: #059669;
+  --mrigla-emerald-bright: #10B981;
+  --mrigla-emerald-soft: #ECFDF5;
+  --mrigla-canvas: #F6F7F9;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: var(--mrigla-canvas);
+    color: #0F172A;
+    font-family: var(--font-latin), var(--font-arabic), system-ui, -apple-system, sans-serif;
+    @apply antialiased;
+  }
+
+  html[lang="ar"] body {
+    font-family: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }

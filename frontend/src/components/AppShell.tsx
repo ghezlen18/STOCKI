@@ -23,6 +23,7 @@ import { NavBadgeCounts } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { MriglaLogo } from "@/components/MriglaLogo";
 import { Badge, Button, Card, CardContent } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
@@ -122,12 +123,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar (RTL-safe logical positioning: start-0, border-e) */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:start-0 border-e border-slate-200 bg-white z-30">
         <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shrink-0">
-            <Layers className="h-5 w-5" />
-          </div>
+          <MriglaLogo size={40} />
           <div className="min-w-0">
-            <div className="font-bold text-slate-900 text-sm leading-tight truncate">{t("appName")}</div>
-            <div className="text-[11px] font-medium text-slate-500 truncate">{t("appSubtitle")}</div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-extrabold text-[#0F2942] text-sm tracking-tight leading-tight truncate">
+                {t("appName").replace(/\s*ERP$/i, "")}
+              </span>
+              <span className="inline-flex items-center rounded-full bg-[#059669] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                ERP
+              </span>
+            </div>
+            <div className="text-[11px] font-medium text-slate-500 truncate mt-0.5">{t("appSubtitle")}</div>
           </div>
         </div>
 
@@ -154,14 +160,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-blue-50 text-blue-700 border border-blue-100"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    ? "bg-[#0F2942] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-[#EEF3F8] hover:text-[#0F2942]"
                 )}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon className={cn("h-4 w-4 shrink-0", active ? "text-blue-600" : "text-slate-400")} />
+                  <Icon className={cn("h-4 w-4 shrink-0", active ? "text-[#10B981]" : "text-slate-400")} />
                   <span className="truncate">{t(item.labelKey)}</span>
                 </span>
                 {badgeCount > 0 && (
@@ -208,11 +214,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile / Tablet Top Bar */}
       <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 backdrop-blur px-3 py-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shrink-0">
-            <Layers className="h-4 w-4" />
-          </div>
+          <MriglaLogo size={32} />
           <div className="min-w-0">
-            <div className="font-bold text-slate-900 text-xs leading-none truncate">
+            <div className="font-bold text-[#0F2942] text-xs leading-none truncate">
               {user.full_name}
             </div>
             <div className="text-[10px] text-slate-500 truncate">
@@ -225,9 +229,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {hasPermission("dock_upload") && (
             <Link
               href="/dock-upload"
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#0F2942] px-2.5 py-1.5 text-xs font-semibold text-white"
             >
-              <Camera className="h-3.5 w-3.5" />
+              <Camera className="h-3.5 w-3.5 text-[#10B981]" />
               <span className="hidden sm:inline">{t("quickScan")}</span>
             </Link>
           )}
@@ -278,8 +282,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-lg text-[11px] font-medium",
-                active ? "text-blue-600 bg-blue-50/70" : "text-slate-500"
+                "flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-lg text-[11px] font-semibold",
+                active ? "text-[#0F2942] bg-[#EEF3F8]" : "text-slate-500"
               )}
             >
               <Icon className="h-4 w-4" />

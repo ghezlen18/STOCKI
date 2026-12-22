@@ -150,7 +150,7 @@ export default function DashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {t("kpiPendingPos")}
               </span>
-              <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-[#EEF3F8] text-[#0F2942] flex items-center justify-center">
                 <FileText className="h-4 w-4" />
               </div>
             </div>
@@ -158,7 +158,7 @@ export default function DashboardPage() {
               <span className="text-3xl font-bold text-slate-900">{data.pending_pos}</span>
               <span className="text-xs text-slate-500">/ {data.total_pos}</span>
             </div>
-            <Link href="/procurement" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
+            <Link href="/procurement" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:text-[#059669]">
               {t("viewPoPipeline")} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
             </Link>
           </CardContent>
@@ -399,7 +399,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-blue-600 transition-all"
+                          className="h-full rounded-full bg-[#0F2942] transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -581,7 +581,7 @@ export default function DashboardPage() {
                             className={cn(
                               "h-full rounded-full",
                               s.invoice_accuracy_rate >= 85
-                                ? "bg-blue-600"
+                                ? "bg-[#0F2942]"
                                 : s.invoice_accuracy_rate >= 60
                                 ? "bg-amber-400"
                                 : "bg-rose-500"

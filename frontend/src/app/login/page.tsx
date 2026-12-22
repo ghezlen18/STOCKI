@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { MriglaLogo } from "@/components/MriglaLogo";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
 const DEMO_ACCOUNTS = [
@@ -107,12 +108,17 @@ export default function LoginPage() {
         <Card className="lg:col-span-5 shadow-md">
           <CardHeader className="space-y-3 pb-4">
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
-                <Layers className="h-6 w-6" />
-              </div>
+              <MriglaLogo size={46} />
               <div>
-                <CardTitle className="text-xl">{t("appName")}</CardTitle>
-                <CardDescription>{t("loginSubtitle")}</CardDescription>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-xl font-extrabold tracking-tight text-[#0F2942]">
+                    {t("appName").replace(/\s*ERP$/i, "")}
+                  </CardTitle>
+                  <span className="inline-flex items-center rounded-full bg-[#059669] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    ERP
+                  </span>
+                </div>
+                <CardDescription className="mt-0.5">{t("loginSubtitle")}</CardDescription>
               </div>
             </div>
           </CardHeader>

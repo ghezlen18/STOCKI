@@ -4,8 +4,8 @@
   "description": "MRIGLA ERP: OCR-Automated Procurement, Quality Gate & FEFO Inventory.",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#1d4ed8",
+  "background_color": "#F6F7F9",
+  "theme_color": "#0F2942",
   "orientation": "any",
   "icons": [
     {
