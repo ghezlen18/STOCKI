@@ -1,10 +1,14 @@
-# STOCKI ERP (ستوكي ERP) — Holistic AI & OCR-Automated Web ERP
+<p align="center">
+  <img src="docs/stocki-logo.png" alt="STOCKI ERP (ستوكي) — Smart Inventory, OCR Procurement & Quality Control" width="760" />
+</p>
+
+# STOCKI ERP (ستوكي ERP) — Smart Inventory, AI & OCR-Automated Web ERP
 
 > **EN:** *Zero Paperwork. Precision Stock. Intelligent Factory Operations.*  
 > **FR:** *Zéro papier. Stock de précision. Pilotage industriel intelligent.*  
 > **AR:** *بلا أوراق، مخزون دقيق — تسيير ذكي وموحد لكل عمليات المصنع.*
 
-An industry-agnostic, production-ready **Holistic Web ERP & Progressive Web App (PWA)** built around a single shared relational database uniting **Procurement, Quality Lab, Warehouse/Inventory (FEFO & 3D Digital Twin), Finance (AP/AR & Algerian SCF Accounting), AI Forecasting/Fraud Detection, Multi-Industry Schema Studio, and strict Role-Based Access Control (RBAC)**.
+An industry-agnostic, production-ready **Holistic Web ERP & Progressive Web App (PWA)** designed in the **STOCKI Royal Solar** visual system (`#1B56C6` Royal Cobalt · `#FFCA18` Solar Yellow) around a single shared relational database uniting **Procurement, Quality Lab, Warehouse/Inventory (FEFO & 3D Digital Twin), Finance (AP/AR & Algerian SCF Accounting), AI Forecasting/Fraud Detection, Multi-Industry Schema Studio, and strict Role-Based Access Control (RBAC)**.
 
 ---
 
@@ -50,9 +54,10 @@ All 3 models train on deterministic 80/20 splits and persist `.joblib` artifacts
 ## Project Structure
 
 ```text
-bifa_project/
+STOCKI/
 ├── docker-compose.yml                       # PostgreSQL 16 + Redis 7 + FastAPI + Celery + Next.js
 ├── docs/
+│   ├── stocki-logo.png                      # Official STOCKI (ستوكي) Royal Solar brand logo banner
 │   └── architecture_diagrams.md             # Mermaid & PlantUML System, Activity, Sequence, GMP & ERD diagrams
 ├── backend/
 │   ├── requirements.txt                     # FastAPI, SQLAlchemy, RapidOCR, scikit-learn, joblib, pytest
@@ -85,7 +90,10 @@ bifa_project/
 │   └── tests/
 │       └── test_rules_engine.py             # 13 end-to-end async pytest integration tests
 └── frontend/
-    ├── public/manifest.json                 # PWA install manifest + Service Worker
+    ├── public/
+    │   ├── stocki-hybrid.svg                # Bespoke bilingual STOCKI / ستوكي vector logo (Box-in-و + OCR Barcode I)
+    │   ├── icon.svg                         # Royal Solar STOCKI app icon & favicon
+    │   └── manifest.json                    # PWA install manifest + Service Worker
     └── src/
         ├── lib/                             # API client, TypeScript interfaces, EN/FR/AR i18n, CSV/PDF export
         ├── context/                         # AuthContext (RBAC) & LanguageContext (RTL)
@@ -96,7 +104,7 @@ bifa_project/
         │   ├── WarehouseStorageOptimizer.tsx# ABC/FEFO slotting recommendations + 3D/2D switcher
         │   ├── BatchGenealogyModal.tsx      # 5-column GMP Batch Genealogy Tree & 1-Click Recall modal
         │   ├── CustomAttributes.tsx         # Dynamic industry fields with per-role lock enforcement
-        │   └── MriglaLogo.tsx               # Custom Atlas Navy + Emerald vector brand lockup
+        │   └── StockiLogo.tsx               # Royal Solar STOCKI icon & bilingual hero lockup
         └── app/
             ├── dashboard/page.tsx           # Executive KPIs, Brand Hero, Analytics & Supplier Scorecard
             ├── ai-insights/page.tsx         # Fraud Radar, Forecast + What-If, Active Learning & ML Metrics
