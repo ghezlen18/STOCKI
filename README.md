@@ -156,3 +156,9 @@ npm run dev
 cd backend
 .\.venv\Scripts\pytest.exe -v
 ```
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
