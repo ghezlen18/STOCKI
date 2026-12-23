@@ -169,6 +169,8 @@ export interface OCRDocument {
       price_variance_pct?: number;
       discrepancies?: Array<{ field: string; sku?: string; expected: number; actual: number; variance_pct: number; message?: string }>;
     };
+    learned_corrections_applied?: string[];
+    learned_corrections_recorded?: number;
     [key: string]: unknown;
   };
   confidence_score: number;
@@ -236,7 +238,148 @@ export interface SupplierInvoice {
   match_status: InvoiceMatchStatus;
   payment_status: PaymentStatus;
   discrepancy_details?: Record<string, unknown> | null;
+  scf_account_code?: string;
   created_at: string;
+}
+
+export interface Customer {
+  id: number;
+  code: string;
+  name: string;
+  email?: string | null;
+  city?: string | null;
+  credit_limit: number;
+  payment_terms_days: number;
+  avg_payment_delay_days: number;
+  is_active: boolean;
+}
+
+export interface CustomerInvoice {
+  id: number;
+  invoice_number: string;
+  customer_id: number;
+  customer_name?: string | null;
+  invoice_date: string;
+  due_date: string;
+  subtotal_amount: number;
+  tax_amount: number;
+  total_amount: number;
+  payment_status: PaymentStatus;
+  scf_account_code: string;
+  notes?: string | null;
+  created_at: string;
+}
+
+export interface JournalEntry {
+  id: number;
+  entry_ref: string;
+  entry_date: string;
+  source_type: string;
+  source_id?: number | null;
+  scf_account: string;
+  description: string;
+  debit_amount: number;
+  credit_amount: number;
+  reconciled: boolean;
+  created_at: string;
+}
+
+export interface OCRCorrection {
+  id: number;
+  ocr_document_id: number;
+  supplier_id?: number | null;
+  doc_type: string;
+  field_name: string;
+  raw_value: string;
+  corrected_value: string;
+  corrected_by: string;
+  times_applied: number;
+  created_at: string;
+}
+
+export interface DemandForecastItem {
+  item_id: number;
+  sku: string;
+  item_name: string;
+  unit_of_measure: string;
+  current_stock: number;
+  avg_daily_demand: number;
+  seasonal_index: number;
+  forecast_30d: number;
+  forecast_60d: number;
+  forecast_90d: number;
+  supplier_lead_time_days: number;
+  dynamic_reorder_point: number;
+  days_of_cover: number;
+  suggested_order_qty: number;
+  estimated_order_cost: number;
+  risk_level: "OK" | "WATCH" | "CRITICAL";
+  monthly_history: Array<{ month: string; qty: number }>;
+}
+
+export interface CashFlowBucket {
+  window: string;
+  expected_inflow: number;
+  expected_outflow: number;
+  net_cash_flow: number;
+  cumulative_net: number;
+}
+
+export interface CreditLimitAlert {
+  customer_id: number;
+  customer_name: string;
+  open_receivables: number;
+  credit_limit: number;
+  utilization_pct: number;
+  avg_payment_delay_days: number;
+  recommendation: string;
+}
+
+export interface ForecastSummary {
+  demand_forecasts: DemandForecastItem[];
+  cash_flow_buckets: CashFlowBucket[];
+  credit_alerts: CreditLimitAlert[];
+  total_expected_inflow_90d: number;
+  total_expected_outflow_90d: number;
+  net_cash_90d: number;
+}
+
+export interface WhatIfRequest {
+  price_shift_pct: number;
+  lead_time_delay_days: number;
+  demand_surge_pct: number;
+  customer_delay_days: number;
+}
+
+export interface WhatIfResponse {
+  extra_procurement_cost_90d: number;
+  stockout_risk_skus: string[];
+  projected_net_cash_90d: number;
+  baseline_net_cash_90d: number;
+  cash_delta: number;
+  adjusted_forecasts: DemandForecastItem[];
+}
+
+export interface AnomalyFlag {
+  id: string;
+  category: string;
+  severity: "LOW" | "MEDIUM" | "HIGH";
+  risk_score: number;
+  entity_type: string;
+  entity_ref: string;
+  title: string;
+  explanation: string;
+  recommended_action: string;
+  amount_impact: number;
+}
+
+export interface AnomalySummary {
+  overall_risk_index: number;
+  high_risk_count: number;
+  medium_risk_count: number;
+  low_risk_count: number;
+  anomalies: AnomalyFlag[];
+  model_notes: string;
 }
 
 export interface Role {

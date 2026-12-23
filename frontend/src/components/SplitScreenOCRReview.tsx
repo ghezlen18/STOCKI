@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  BrainCircuit,
   CheckCircle2,
   Code2,
   FileText,
@@ -357,6 +358,27 @@ export function SplitScreenOCRReview() {
             </CardHeader>
 
             <CardContent className="p-5 space-y-4 max-h-[640px] overflow-y-auto">
+              {/* Active Learning Banner */}
+              {((activeDoc.rule_evaluation_json?.learned_corrections_applied?.length ?? 0) > 0 ||
+                (activeDoc.rule_evaluation_json?.learned_corrections_recorded ?? 0) > 0) && (
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
+                    <BrainCircuit className="h-4 w-4 text-emerald-600 shrink-0" />
+                    {t("learnedAppliedBanner")}
+                  </div>
+                  {(activeDoc.rule_evaluation_json?.learned_corrections_applied || []).map((note, idx) => (
+                    <div key={idx} className="text-xs text-emerald-800">
+                      • {note}
+                    </div>
+                  ))}
+                  {(activeDoc.rule_evaluation_json?.learned_corrections_recorded ?? 0) > 0 && (
+                    <div className="text-xs text-emerald-800">
+                      • Recorded {activeDoc.rule_evaluation_json.learned_corrections_recorded} new HITL field rule(s) into Active Learning memory.
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Rule Evaluation Diagnostics */}
               {(activeDoc.rule_evaluation_json?.quality_gate?.violations?.length ||
                 activeDoc.rule_evaluation_json?.three_way_match?.discrepancies?.length ||

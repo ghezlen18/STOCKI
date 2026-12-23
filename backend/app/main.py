@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import AsyncSessionLocal, init_db
-from app.routers import audit, auth, dashboard, finance, inventory, master_data, procurement
+from app.routers import ai, audit, auth, dashboard, finance, inventory, master_data, procurement
 from app.seed import seed_database
 
 
@@ -39,6 +39,7 @@ app.include_router(procurement.router)
 app.include_router(inventory.router)
 app.include_router(finance.router)
 app.include_router(master_data.router)
+app.include_router(ai.router)
 
 
 @app.get("/health", tags=["System"])

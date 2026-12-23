@@ -284,6 +284,7 @@ class OCRDocument(Base):
     file_path: Mapped[str] = mapped_column(String(500), nullable=False)
     mime_type: Mapped[str] = mapped_column(String(120), default="application/pdf")
     ocr_provider: Mapped[str] = mapped_column(String(64), default="hybrid")
+    raw_extracted_json: Mapped[dict] = mapped_column(JSON, default=dict)
     extracted_json: Mapped[dict] = mapped_column(JSON, default=dict)
     rule_evaluation_json: Mapped[dict] = mapped_column(JSON, default=dict)
     confidence_score: Mapped[float] = mapped_column(Float, default=0.0)
@@ -385,6 +386,84 @@ class SupplierInvoice(Base):
         Enum(PaymentStatus), default=PaymentStatus.PENDING, index=True
     )
     discrepancy_details: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    scf_account_code: Mapped[str] = mapped_column(String(32), default="601")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     purchase_order: Mapped["PurchaseOrder"] = relationship(back_populates="invoices")
+
+
+# ---------------------------------------------------------------------------
+# AI Active Learning (HITL Corrections), AR (Customers) & Algerian SCF Subledger
+# ---------------------------------------------------------------------------
+
+class OCRCorrection(Base):
+    """Stores human HITL edits so MRIGLA automatically learns supplier-specific OCR corrections."""
+    __tablename__ = "ocr_corrections"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ocr_document_id: Mapped[int] = mapped_column(ForeignKey("ocr_documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    supplier_id: Mapped[Optional[int]] = mapped_column(ForeignKey("suppliers.id"), nullable=True, index=True)
+    doc_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    field_name: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    raw_value: Mapped[str] = mapped_column(String(255), nullable=False)
+    corrected_value: Mapped[str] = mapped_column(String(255), nullable=False)
+    corrected_by: Mapped[str] = mapped_column(String(120), default="Operator")
+    times_applied: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Customer(Base):
+    """B2B Customers for Accounts Receivable (AR) & Cash-Flow Forecasting."""
+    __tablename__ = "customers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    email: Mapped[Optional[str]] = mapped_column(String(160))
+    city: Mapped[Optional[str]] = mapped_column(String(80))
+    credit_limit: Mapped[float] = mapped_column(Float, default=5000000.0)
+    payment_terms_days: Mapped[int] = mapped_column(Integer, default=30)
+    avg_payment_delay_days: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    invoices: Mapped[list["CustomerInvoice"]] = relationship(back_populates="customer")
+
+
+class CustomerInvoice(Base):
+    """Accounts Receivable (AR) invoices for cash-inflow forecasting & credit-limit monitoring."""
+    __tablename__ = "customer_invoices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    invoice_number: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), nullable=False, index=True)
+    invoice_date: Mapped[date] = mapped_column(Date, default=date.today)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    subtotal_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    tax_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    total_amount: Mapped[float] = mapped_column(Float, nullable=False)
+    payment_status: Mapped[PaymentStatus] = mapped_column(
+        Enum(PaymentStatus), default=PaymentStatus.PENDING, index=True
+    )
+    scf_account_code: Mapped[str] = mapped_column(String(32), default="700")
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    customer: Mapped["Customer"] = relationship(back_populates="invoices")
+
+
+class JournalEntry(Base):
+    """Double-entry Algerian SCF accounting subledger automatically reconciled from AP & AR."""
+    __tablename__ = "journal_entries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    entry_ref: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    entry_date: Mapped[date] = mapped_column(Date, default=date.today, index=True)
+    source_type: Mapped[str] = mapped_column(String(32), nullable=False)  # AP_INVOICE | AR_INVOICE
+    source_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    scf_account: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    description: Mapped[str] = mapped_column(String(255), nullable=False)
+    debit_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    credit_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    reconciled: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

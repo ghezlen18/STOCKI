@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.config import settings
+from app.services.ai_intelligence import post_ap_journal_entries
 from app.models import (
     AuditLog,
     ConformityStatus,
@@ -861,4 +862,6 @@ class DecisionRulesEngine:
             )
             self.db.add(inv)
         await self.db.flush()
+        if match_status == InvoiceMatchStatus.MATCHED:
+            await post_ap_journal_entries(self.db, inv, po)
         return inv

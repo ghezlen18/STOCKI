@@ -17,10 +17,14 @@ from app.config import settings
 from app.models import (
     AuditLog,
     ConformityStatus,
+    Customer,
+    CustomerInvoice,
     InvoiceMatchStatus,
     Item,
     ItemCategory,
+    JournalEntry,
     LabResult,
+    OCRCorrection,
     OCRDocType,
     OCRDocument,
     OCRStatus,
@@ -96,6 +100,7 @@ async def seed_database(db: AsyncSession) -> None:
                 "inventory": True,
                 "quality_disposition": True,
                 "finance": True,
+                "ai_insights": True,
                 "rules_manage": True,
                 "audit_view": True,
                 "users_manage": True,
@@ -114,6 +119,7 @@ async def seed_database(db: AsyncSession) -> None:
                 "inventory": True,
                 "quality_disposition": True,
                 "finance": True,
+                "ai_insights": True,
                 "rules_manage": False,
                 "audit_view": True,
                 "users_manage": False,
@@ -168,6 +174,7 @@ async def seed_database(db: AsyncSession) -> None:
                 "inventory": False,
                 "quality_disposition": False,
                 "finance": True,
+                "ai_insights": True,
                 "rules_manage": False,
                 "audit_view": False,
                 "users_manage": False,
@@ -515,6 +522,23 @@ async def seed_database(db: AsyncSession) -> None:
         status=OCRStatus.APPROVED,
         uploaded_by="Karim Benali",
         processed_at=datetime.utcnow() - timedelta(hours=5),
+        raw_extracted_json={
+            "document_number": "INV-2026-4410",
+            "doc_type": "INVOICE",
+            "po_number": "PO-2026-003",
+            "supplier_name": sup_agro.name,
+            "document_date": today.isoformat(),
+            "currency": "DZD",
+            "subtotal_amount": 1085400.0,
+            "tax_amount": 206226.0,
+            "total_amount": 1291626.0,
+            "lot_number": "LOT-CIT-5502",
+            "expiry_date": (today + timedelta(days=21)).isoformat(),
+            "line_items": [
+                {"item_id": item_fruit.id, "sku": "RM-CITRUS-03", "name": item_fruit.name, "quantity": 1620.0, "unit": "kg", "unit_price": 670.0}
+            ],
+            "coa_metrics": {},
+        },
         extracted_json={
             "document_number": "DN-2026-0841",
             "doc_type": "DELIVERY_NOTE",
@@ -552,6 +576,23 @@ async def seed_database(db: AsyncSession) -> None:
         status=OCRStatus.NEEDS_REVIEW,
         uploaded_by="Dr. Claire Moreau",
         processed_at=datetime.utcnow() - timedelta(hours=2),
+        raw_extracted_json={
+            "document_number": "INV-2026-4410",
+            "doc_type": "INVOICE",
+            "po_number": "PO-2026-003",
+            "supplier_name": sup_agro.name,
+            "document_date": today.isoformat(),
+            "currency": "DZD",
+            "subtotal_amount": 1085400.0,
+            "tax_amount": 206226.0,
+            "total_amount": 1291626.0,
+            "lot_number": "LOT-CIT-5502",
+            "expiry_date": (today + timedelta(days=21)).isoformat(),
+            "line_items": [
+                {"item_id": item_fruit.id, "sku": "RM-CITRUS-03", "name": item_fruit.name, "quantity": 1620.0, "unit": "kg", "unit_price": 670.0}
+            ],
+            "coa_metrics": {},
+        },
         extracted_json={
             "document_number": "COA-2026-9914",
             "doc_type": "COA",
@@ -604,6 +645,23 @@ async def seed_database(db: AsyncSession) -> None:
         status=OCRStatus.NEEDS_REVIEW,
         uploaded_by="Thomas Weber",
         processed_at=datetime.utcnow() - timedelta(minutes=45),
+        raw_extracted_json={
+            "document_number": "INV-2026-4410",
+            "doc_type": "INVOICE",
+            "po_number": "PO-2026-003",
+            "supplier_name": sup_agro.name,
+            "document_date": today.isoformat(),
+            "currency": "DZD",
+            "subtotal_amount": 1085400.0,
+            "tax_amount": 206226.0,
+            "total_amount": 1291626.0,
+            "lot_number": "LOT-CIT-5502",
+            "expiry_date": (today + timedelta(days=21)).isoformat(),
+            "line_items": [
+                {"item_id": item_fruit.id, "sku": "RM-CITRUS-03", "name": item_fruit.name, "quantity": 1620.0, "unit": "kg", "unit_price": 670.0}
+            ],
+            "coa_metrics": {},
+        },
         extracted_json={
             "document_number": "INV-2026-4410",
             "doc_type": "INVOICE",
@@ -779,7 +837,176 @@ async def seed_database(db: AsyncSession) -> None:
         ]
     )
 
-    # 10. Initial Audit Trail History
+    # 10. Historical 6-Month Consumption Data (for Predictive Demand & Seasonality Forecasting)
+    seasonal_profiles = [
+        (batch_cocoa.id, [340, 360, 410, 460, 490, 520]),
+        (batch_citrus_fefo.id, [920, 980, 1150, 1320, 1480, 1550]),
+        (batch_foil_buf.id, [18, 22, 24, 28, 30, 34]),
+    ]
+    for b_id, monthly_qtys in seasonal_profiles:
+        for months_ago, qty_used in zip(range(6, 0, -1), monthly_qtys):
+            db.add(
+                StockTransfer(
+                    batch_id=b_id,
+                    from_warehouse_id=wh_main.id,
+                    to_warehouse_id=None,
+                    quantity=float(qty_used),
+                    reason=TransferReason.CONSUMPTION,
+                    performed_by="PRODUCTION_LINE",
+                    notes=f"Historical production consumption ({months_ago}m ago)",
+                    created_at=datetime.utcnow() - timedelta(days=months_ago * 30),
+                )
+            )
+
+    # 11. B2B Customers (AR) & Receivables for Cash-Flow & Credit Limit Forecasting
+    cust1 = Customer(
+        code="CUST-001",
+        name="Cevital Agro Distribution SPA",
+        email="finance@cevital-dist.dz",
+        city="Alger",
+        credit_limit=3500000.0,
+        payment_terms_days=30,
+        avg_payment_delay_days=3,
+    )
+    cust2 = Customer(
+        code="CUST-002",
+        name="Numidia Food Retail SARL",
+        email="compta@numidiafood.dz",
+        city="Oran",
+        credit_limit=1800000.0,
+        payment_terms_days=45,
+        avg_payment_delay_days=14,
+    )
+    cust3 = Customer(
+        code="CUST-003",
+        name="Maghreb Supermarchés EURL",
+        email="ap@maghreb-market.dz",
+        city="Constantine",
+        credit_limit=2200000.0,
+        payment_terms_days=30,
+        avg_payment_delay_days=0,
+    )
+    db.add_all([cust1, cust2, cust3])
+    await db.flush()
+
+    db.add_all(
+        [
+            CustomerInvoice(
+                invoice_number="AR-2026-1001",
+                customer_id=cust1.id,
+                invoice_date=today - timedelta(days=10),
+                due_date=today + timedelta(days=18),
+                subtotal_amount=1450000.0,
+                tax_amount=275500.0,
+                total_amount=1725500.0,
+                payment_status=PaymentStatus.PENDING,
+                scf_account_code="700",
+                notes="Monthly finished chocolate base delivery",
+            ),
+            CustomerInvoice(
+                invoice_number="AR-2026-1002",
+                customer_id=cust2.id,
+                invoice_date=today - timedelta(days=5),
+                due_date=today + timedelta(days=38),
+                subtotal_amount=1380000.0,
+                tax_amount=262200.0,
+                total_amount=1642200.0,
+                payment_status=PaymentStatus.PENDING,
+                scf_account_code="700",
+                notes="Citrus concentrate retail order (near credit limit)",
+            ),
+            CustomerInvoice(
+                invoice_number="AR-2026-1003",
+                customer_id=cust3.id,
+                invoice_date=today,
+                due_date=today + timedelta(days=65),
+                subtotal_amount=950000.0,
+                tax_amount=180500.0,
+                total_amount=1130500.0,
+                payment_status=PaymentStatus.PENDING,
+                scf_account_code="700",
+                notes="Q1 packaged beverage stock",
+            ),
+        ]
+    )
+
+    # 12. Initial Algerian SCF Double-Entry Journal Entries & Learned OCR Correction
+    db.add_all(
+        [
+            JournalEntry(
+                entry_ref="JE-AP-4399",
+                entry_date=today - timedelta(days=1),
+                source_type="AP_INVOICE",
+                source_id=1,
+                scf_account="601 — Achats de matières premières",
+                description="INV-2026-4399 / PO-2026-001 (Organic Cocoa Powder)",
+                debit_amount=625000.0,
+                credit_amount=0.0,
+            ),
+            JournalEntry(
+                entry_ref="JE-AP-4399",
+                entry_date=today - timedelta(days=1),
+                source_type="AP_INVOICE",
+                source_id=1,
+                scf_account="44566 — TVA déductible (19%)",
+                description="TVA sur INV-2026-4399",
+                debit_amount=118750.0,
+                credit_amount=0.0,
+            ),
+            JournalEntry(
+                entry_ref="JE-AP-4399",
+                entry_date=today - timedelta(days=1),
+                source_type="AP_INVOICE",
+                source_id=1,
+                scf_account="401 — Fournisseurs de stocks et services",
+                description="Atlas Agro Ingredients SAS — INV-2026-4399",
+                debit_amount=0.0,
+                credit_amount=743750.0,
+            ),
+            JournalEntry(
+                entry_ref="JE-AR-1001",
+                entry_date=today - timedelta(days=10),
+                source_type="AR_INVOICE",
+                source_id=1,
+                scf_account="411 — Clients",
+                description="Cevital Agro Distribution SPA — AR-2026-1001",
+                debit_amount=1725500.0,
+                credit_amount=0.0,
+            ),
+            JournalEntry(
+                entry_ref="JE-AR-1001",
+                entry_date=today - timedelta(days=10),
+                source_type="AR_INVOICE",
+                source_id=1,
+                scf_account="700 — Ventes de produits finis",
+                description="Chiffre d'affaires HT — AR-2026-1001",
+                debit_amount=0.0,
+                credit_amount=1450000.0,
+            ),
+            JournalEntry(
+                entry_ref="JE-AR-1001",
+                entry_date=today - timedelta(days=10),
+                source_type="AR_INVOICE",
+                source_id=1,
+                scf_account="44571 — TVA collectée (19%)",
+                description="TVA collectée — AR-2026-1001",
+                debit_amount=0.0,
+                credit_amount=275500.0,
+            ),
+            OCRCorrection(
+                ocr_document_id=doc1.id,
+                supplier_id=sup_agro.id,
+                doc_type="DELIVERY_NOTE",
+                field_name="supplier_name",
+                raw_value="ATLAS AGRO ING. SAS",
+                corrected_value="Atlas Agro Ingredients SAS",
+                corrected_by="Karim Benali",
+                times_applied=3,
+            ),
+        ]
+    )
+
+    # 13. Initial Audit Trail History
     db.add_all(
         [
             AuditLog(

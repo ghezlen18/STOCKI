@@ -35,6 +35,7 @@ from app.security import (
     record_audit,
     require_permission,
 )
+from app.services.ai_intelligence import capture_hitl_corrections
 from app.services.rules_engine import DecisionRulesEngine
 from app.tasks.ocr_tasks import process_ocr_document_task, run_ocr_pipeline_async
 
@@ -329,6 +330,8 @@ async def review_ocr_document(
     if allowed_types is not None and doc.doc_type.value not in allowed_types:
         raise HTTPException(status_code=403, detail="Access denied: cannot verify another department's document")
 
+    if not doc.raw_extracted_json and doc.extracted_json:
+        doc.raw_extracted_json = dict(doc.extracted_json)
     doc.extracted_json = payload.extracted_json
     if payload.po_id is not None:
         doc.po_id = payload.po_id
@@ -355,12 +358,21 @@ async def review_ocr_document(
         )
         await db.commit()
     else:
+        learned = await capture_hitl_corrections(
+            db, doc, payload.extracted_json, current_user.full_name
+        )
         engine = DecisionRulesEngine(db)
         evaluation = await engine.process_document(
             doc,
             is_hitl_approved=True,
             force_override_discrepancy=payload.force_override_discrepancy,
         )
+        if learned:
+            evaluation["learned_corrections_recorded"] = len(learned)
+            evaluation.setdefault("actions_taken", []).append(
+                f"Active Learning recorded {len(learned)} HITL field correction(s) for future scans"
+            )
+            doc.rule_evaluation_json = evaluation
         await record_audit(
             db,
             user=current_user,
@@ -372,6 +384,7 @@ async def review_ocr_document(
                 "force_override": payload.force_override_discrepancy,
                 "notes": payload.review_notes,
                 "routing_decision": evaluation.get("routing_decision"),
+                "learned_corrections": len(learned),
             },
         )
         await db.commit()

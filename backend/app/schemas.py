@@ -407,7 +407,163 @@ class SupplierInvoiceRead(BaseModel):
     match_status: InvoiceMatchStatus
     payment_status: PaymentStatus
     discrepancy_details: Optional[dict[str, Any]] = None
+    scf_account_code: str = "601"
     created_at: datetime
+
+
+class CustomerCreate(BaseModel):
+    code: str
+    name: str
+    email: Optional[str] = None
+    city: Optional[str] = None
+    credit_limit: float = 5000000.0
+    payment_terms_days: int = 30
+    avg_payment_delay_days: int = 0
+
+
+class CustomerRead(CustomerCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    is_active: bool
+
+
+class CustomerInvoiceCreate(BaseModel):
+    invoice_number: str
+    customer_id: int
+    due_date: date
+    subtotal_amount: float
+    notes: Optional[str] = None
+
+
+class CustomerInvoiceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    invoice_number: str
+    customer_id: int
+    customer_name: Optional[str] = None
+    invoice_date: date
+    due_date: date
+    subtotal_amount: float
+    tax_amount: float
+    total_amount: float
+    payment_status: PaymentStatus
+    scf_account_code: str
+    notes: Optional[str] = None
+    created_at: datetime
+
+
+class JournalEntryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    entry_ref: str
+    entry_date: date
+    source_type: str
+    source_id: Optional[int] = None
+    scf_account: str
+    description: str
+    debit_amount: float
+    credit_amount: float
+    reconciled: bool
+    created_at: datetime
+
+
+class OCRCorrectionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    ocr_document_id: int
+    supplier_id: Optional[int] = None
+    doc_type: str
+    field_name: str
+    raw_value: str
+    corrected_value: str
+    corrected_by: str
+    times_applied: int
+    created_at: datetime
+
+
+class DemandForecastItem(BaseModel):
+    item_id: int
+    sku: str
+    item_name: str
+    unit_of_measure: str
+    current_stock: float
+    avg_daily_demand: float
+    seasonal_index: float
+    forecast_30d: float
+    forecast_60d: float
+    forecast_90d: float
+    supplier_lead_time_days: int
+    dynamic_reorder_point: float
+    days_of_cover: float
+    suggested_order_qty: float
+    estimated_order_cost: float
+    risk_level: str  # OK | WATCH | CRITICAL
+    monthly_history: list[dict[str, Any]] = []
+
+
+class CashFlowBucket(BaseModel):
+    window: str  # 0-30d, 31-60d, 61-90d
+    expected_inflow: float
+    expected_outflow: float
+    net_cash_flow: float
+    cumulative_net: float
+
+
+class CreditLimitAlert(BaseModel):
+    customer_id: int
+    customer_name: str
+    open_receivables: float
+    credit_limit: float
+    utilization_pct: float
+    avg_payment_delay_days: int
+    recommendation: str
+
+
+class ForecastSummary(BaseModel):
+    demand_forecasts: list[DemandForecastItem] = []
+    cash_flow_buckets: list[CashFlowBucket] = []
+    credit_alerts: list[CreditLimitAlert] = []
+    total_expected_inflow_90d: float = 0.0
+    total_expected_outflow_90d: float = 0.0
+    net_cash_90d: float = 0.0
+
+
+class WhatIfRequest(BaseModel):
+    price_shift_pct: float = 0.0
+    lead_time_delay_days: int = 0
+    demand_surge_pct: float = 0.0
+    customer_delay_days: int = 0
+
+
+class WhatIfResponse(BaseModel):
+    extra_procurement_cost_90d: float
+    stockout_risk_skus: list[str] = []
+    projected_net_cash_90d: float
+    baseline_net_cash_90d: float
+    cash_delta: float
+    adjusted_forecasts: list[DemandForecastItem] = []
+
+
+class AnomalyFlag(BaseModel):
+    id: str
+    category: str  # PRICE_OUTLIER | DUPLICATE_INVOICE | SOD_VIOLATION | SPLIT_PO | QUALITY_DRIFT | CREDIT_RISK
+    severity: str  # LOW | MEDIUM | HIGH
+    risk_score: int  # 0 - 100
+    entity_type: str
+    entity_ref: str
+    title: str
+    explanation: str
+    recommended_action: str
+    amount_impact: Optional[float] = None
+
+
+class AnomalySummary(BaseModel):
+    overall_risk_index: int
+    high_risk_count: int
+    medium_risk_count: int
+    low_risk_count: int
+    anomalies: list[AnomalyFlag] = []
+    model_notes: str = ""
 
 
 class InvoicePaymentAction(BaseModel):

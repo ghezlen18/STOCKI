@@ -14,6 +14,7 @@ from sqlalchemy.orm import selectinload
 
 from app.database import AsyncSessionLocal
 from app.models import OCRDocument, OCRStatus, POItem, PurchaseOrder, SystemRule
+from app.services.ai_intelligence import apply_learned_corrections
 from app.services.ocr_service import OCRRuntimeConfig, OCRService
 from app.services.rules_engine import DecisionRulesEngine
 from app.tasks.celery_app import celery_app
@@ -57,6 +58,7 @@ async def _build_po_context(po_id: Optional[int]) -> Optional[dict[str, Any]]:
         return {
             "po_id": po.id,
             "po_number": po.po_number,
+            "supplier_id": po.supplier_id,
             "currency": po.currency,
             "total_amount": po.total_amount,
             "supplier_name": po.supplier.name if po.supplier else None,
@@ -99,12 +101,20 @@ async def run_ocr_pipeline_async(document_id: int) -> dict[str, Any]:
                 doc_type=doc.doc_type,
                 po_context=po_context,
             )
-            doc.extracted_json = ocr_result.extracted_json
+            doc.raw_extracted_json = dict(ocr_result.extracted_json)
+            supplier_id = po_context.get("supplier_id") if po_context else None
+            corrected_json, applied_notes = await apply_learned_corrections(
+                db, ocr_result.extracted_json, supplier_id
+            )
+            doc.extracted_json = corrected_json
             doc.confidence_score = ocr_result.confidence_score
             doc.ocr_provider = ocr_result.provider_name
 
             engine = DecisionRulesEngine(db)
             evaluation = await engine.process_document(doc, is_hitl_approved=False)
+            evaluation["learned_corrections_applied"] = applied_notes
+            if applied_notes:
+                evaluation.setdefault("actions_taken", []).extend(applied_notes)
             evaluation["ocr_meta"] = {
                 "provider": ocr_result.provider_name,
                 "extraction_mode": ocr_result.extraction_mode,

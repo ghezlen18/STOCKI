@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BrainCircuit,
   Camera,
   ClipboardCheck,
   FileSpreadsheet,
@@ -29,6 +30,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/dashboard", labelKey: "nav_dashboard", shortKey: "nav_dashboard_short", icon: LayoutDashboard, perm: "dashboard" },
+  { href: "/ai-insights", labelKey: "nav_ai", shortKey: "nav_ai_short", icon: BrainCircuit, perm: "ai_insights" },
   { href: "/dock-upload", labelKey: "nav_scan", shortKey: "nav_scan_short", icon: Camera, perm: "dock_upload" },
   { href: "/ocr-review", labelKey: "nav_review", shortKey: "nav_review_short", icon: ClipboardCheck, perm: "ocr_review" },
   { href: "/inventory", labelKey: "nav_inventory", shortKey: "nav_inventory_short", icon: Package, perm: "inventory" },

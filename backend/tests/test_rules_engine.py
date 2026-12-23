@@ -365,3 +365,85 @@ async def test_scan_bon_achat_auto_creates_purchase_order(client: AsyncClient):
     assert created["status"] == "ISSUED"
 
 
+@pytest.mark.asyncio
+async def test_ai_pillars_forecast_what_if_anomalies_learning_and_ar_scf(client: AsyncClient):
+    fin_hdr = await _login(client, "finance@erp-holistic.io", "finance123")
+    admin_hdr = await _login(client, "admin@erp-holistic.io", "admin123")
+
+    # 1. Predictive Demand & Cash-Flow Forecast
+    f_res = await client.get("/api/ai/forecast", headers=fin_hdr)
+    assert f_res.status_code == 200
+    f_data = f_res.json()
+    assert len(f_data["demand_forecasts"]) >= 3
+    assert len(f_data["cash_flow_buckets"]) == 3
+    assert len(f_data["credit_alerts"]) >= 3
+
+    # 2. Interactive What-If Simulation (+20% price shock & +10d delay reduces net cash)
+    sim_res = await client.post(
+        "/api/ai/simulate",
+        json={
+            "price_shift_pct": 20.0,
+            "lead_time_delay_days": 10,
+            "demand_surge_pct": 25.0,
+            "customer_delay_days": 15,
+        },
+        headers=fin_hdr,
+    )
+    assert sim_res.status_code == 200
+    sim = sim_res.json()
+    assert sim["extra_procurement_cost_90d"] > 0
+    assert sim["cash_delta"] <= 0
+
+    # 3. Continuous Anomaly & Fraud Radar
+    a_res = await client.get("/api/ai/anomalies", headers=admin_hdr)
+    assert a_res.status_code == 200
+    a_data = a_res.json()
+    assert a_data["overall_risk_index"] > 0
+    assert len(a_data["anomalies"]) >= 2
+
+    # 4. AR Customer Invoice Creation + Auto-Posted Balanced Algerian SCF Journal
+    custs = (await client.get("/api/finance/customers", headers=fin_hdr)).json()
+    assert len(custs) >= 3
+    ar_res = await client.post(
+        "/api/finance/receivables",
+        json={
+            "invoice_number": "FAC-2026-TEST-901",
+            "customer_id": custs[0]["id"],
+            "due_date": "2026-12-31",
+            "subtotal_amount": 500000.0,
+            "notes": "Test AR delivery",
+        },
+        headers=fin_hdr,
+    )
+    assert ar_res.status_code == 201
+    ar_inv = ar_res.json()
+    assert ar_inv["tax_amount"] == 95000.0
+    assert ar_inv["total_amount"] == 595000.0
+
+    journal = (await client.get("/api/finance/journal", headers=fin_hdr)).json()
+    assert any(j["entry_ref"] == "JE-AR-FAC-2026-TEST-901" for j in journal)
+    total_debit = round(sum(j["debit_amount"] for j in journal), 2)
+    total_credit = round(sum(j["credit_amount"] for j in journal), 2)
+    assert abs(total_debit - total_credit) < 0.05
+
+    # 5. Active Learning from HITL Review
+    docs = (await client.get("/api/procurement/documents", headers=admin_hdr)).json()
+    target = next(d for d in docs if d["status"] == "NEEDS_REVIEW")
+    edited = dict(target["extracted_json"])
+    edited["supplier_name"] = "Atlas Agro Ingredients Corrected"
+    rev = await client.post(
+        f"/api/procurement/documents/{target['id']}/review",
+        json={
+            "action": "APPROVE",
+            "extracted_json": edited,
+            "reviewed_by": "Admin Test",
+            "force_override_discrepancy": True,
+        },
+        headers=admin_hdr,
+    )
+    assert rev.status_code == 200
+    corrs = (await client.get("/api/ai/corrections", headers=admin_hdr)).json()
+    assert any(c["corrected_value"] == "Atlas Agro Ingredients Corrected" for c in corrs)
+
+
+

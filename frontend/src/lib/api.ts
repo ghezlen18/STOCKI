@@ -1,15 +1,21 @@
 import {
   AnalyticsSummary,
+  AnomalySummary,
   AuditLog,
   AuthUser,
+  Customer,
+  CustomerInvoice,
   DashboardSummary,
   ExtractedDocData,
   FEFOConsumeResponse,
+  ForecastSummary,
   Item,
+  JournalEntry,
   LoginResponse,
   LowStockAlert,
   NavBadgeCounts,
   OCRConfig,
+  OCRCorrection,
   OCRDocType,
   OCRDocument,
   OCRSelfTestResult,
@@ -23,6 +29,8 @@ import {
   SystemRule,
   Warehouse,
   WarehouseType,
+  WhatIfRequest,
+  WhatIfResponse,
 } from "./types";
 
 export const API_BASE =
@@ -226,7 +234,7 @@ export const api = {
     }),
   getLowStockAlerts: () => apiFetch<LowStockAlert[]>("/api/inventory/low-stock"),
 
-  // Finance
+  // Finance (AP, AR & Algerian SCF Subledger)
   listInvoices: () => apiFetch<SupplierInvoice[]>("/api/finance/invoices"),
   updateInvoicePayment: (id: number, payment_status: PaymentStatus, notes?: string) =>
     apiFetch<SupplierInvoice>(`/api/finance/invoices/${id}/payment`, {
@@ -234,6 +242,55 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ payment_status, notes }),
     }),
+  listCustomers: () => apiFetch<Customer[]>("/api/finance/customers"),
+  createCustomer: (payload: {
+    code: string;
+    name: string;
+    email?: string;
+    city?: string;
+    credit_limit: number;
+    payment_terms_days?: number;
+    avg_payment_delay_days?: number;
+  }) =>
+    apiFetch<Customer>("/api/finance/customers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  listReceivables: () => apiFetch<CustomerInvoice[]>("/api/finance/receivables"),
+  createReceivable: (payload: {
+    invoice_number: string;
+    customer_id: number;
+    due_date: string;
+    subtotal_amount: number;
+    notes?: string;
+  }) =>
+    apiFetch<CustomerInvoice>("/api/finance/receivables", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateReceivablePayment: (id: number, payment_status: PaymentStatus, notes?: string) =>
+    apiFetch<CustomerInvoice>(`/api/finance/receivables/${id}/payment`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payment_status, notes }),
+    }),
+  listJournalEntries: (sourceType?: string) =>
+    apiFetch<JournalEntry[]>(
+      sourceType ? `/api/finance/journal?source_type=${sourceType}` : "/api/finance/journal"
+    ),
+
+  // AI Intelligence, Forecasting, What-If & Fraud Radar
+  getAiForecast: () => apiFetch<ForecastSummary>("/api/ai/forecast"),
+  runWhatIfSimulation: (payload: WhatIfRequest) =>
+    apiFetch<WhatIfResponse>("/api/ai/simulate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getAiAnomalies: () => apiFetch<AnomalySummary>("/api/ai/anomalies"),
+  listLearnedCorrections: () => apiFetch<OCRCorrection[]>("/api/ai/corrections"),
 
   // Master Data & Configurable Rules
   listSuppliers: () => apiFetch<Supplier[]>("/api/master/suppliers"),
