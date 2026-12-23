@@ -89,6 +89,21 @@ export interface Warehouse {
   warehouse_type: WarehouseType;
   location?: string | null;
   capacity_units?: number | null;
+  custom_attributes?: Record<string, unknown>;
+  is_active: boolean;
+}
+
+export interface WarehouseBin {
+  id: number;
+  warehouse_id: number;
+  code: string;
+  zone_name: string;
+  aisle: string;
+  rack: string;
+  level: string;
+  storage_condition: string;
+  max_capacity_units: number;
+  dock_distance_score: number;
   is_active: boolean;
 }
 
@@ -212,8 +227,11 @@ export interface StockBatch {
   lot_number: string;
   item_id: number;
   warehouse_id: number;
+  bin_id?: number | null;
   po_id?: number | null;
   ocr_document_id?: number | null;
+  qc_stage_code?: string;
+  parent_batch_ids?: number[];
   quantity: number;
   received_date: string;
   expiry_date: string;
@@ -223,6 +241,7 @@ export interface StockBatch {
   custom_attributes?: Record<string, unknown>;
   item?: Item | null;
   warehouse?: Warehouse | null;
+  bin?: WarehouseBin | null;
   lab_results: LabResult[];
   transfers: StockTransfer[];
 }
@@ -392,7 +411,8 @@ export type CustomFieldEntity =
   | "SUPPLIER"
   | "STOCK_BATCH"
   | "PURCHASE_ORDER"
-  | "CUSTOMER";
+  | "CUSTOMER"
+  | "WAREHOUSE";
 
 export type CustomFieldType = "TEXT" | "NUMBER" | "BOOLEAN" | "DATE" | "SELECT";
 
@@ -425,6 +445,78 @@ export interface CompanyProfile {
   industry_profile: string;
   company_name: string;
   presets: IndustryPreset[];
+}
+
+export interface QCWorkflowStage {
+  id: number;
+  stage_code: string;
+  stage_name: string;
+  stage_order: number;
+  applies_to_category: string;
+  auto_quarantine: boolean;
+  requires_lab_test: boolean;
+  allowed_signoff_roles: string[];
+  required_parameters: string[];
+  description?: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface BinOccupancy {
+  bin_id: number;
+  warehouse_id: number;
+  warehouse_code: string;
+  warehouse_name: string;
+  warehouse_type: string;
+  code: string;
+  zone_name: string;
+  aisle: string;
+  rack: string;
+  level: string;
+  storage_condition: string;
+  dock_distance_score: number;
+  max_capacity_units: number;
+  used_units: number;
+  fill_pct: number;
+  status: "OPTIMAL" | "HIGH" | "OVER_CAPACITY" | "EMPTY";
+  batches: Array<{
+    id: number;
+    lot_number: string;
+    sku: string;
+    item_name: string;
+    quantity: number;
+    uom: string;
+    qc_stage_code: string;
+    conformity_status: string;
+    days_until_expiry: number;
+  }>;
+}
+
+export interface StorageRecommendation {
+  id: string;
+  rec_type: string;
+  priority: "HIGH" | "MEDIUM" | "LOW";
+  batch_id: number;
+  lot_number: string;
+  item_sku: string;
+  item_name: string;
+  abc_class: string;
+  current_bin_code?: string | null;
+  recommended_bin_id?: number | null;
+  recommended_bin_code?: string | null;
+  title: string;
+  reason: string;
+  estimated_benefit: string;
+}
+
+export interface StorageOptimizationSummary {
+  total_bins: number;
+  avg_fill_pct: number;
+  overcrowded_bins: number;
+  recommendations_count: number;
+  abc_breakdown: Record<string, number>;
+  bins: BinOccupancy[];
+  recommendations: StorageRecommendation[];
 }
 
 export interface Role {

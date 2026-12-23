@@ -26,6 +26,11 @@ INDUSTRY_PRESETS: dict[str, dict[str, Any]] = {
         "name": "Food, Beverage & Agro-Industrial",
         "description": "Tailored for food factories: storage temperature, allergen tracking, Halal/ISO 22000 certs, cold-chain bays, and Incoterms.",
         "badge": "Agro-Food",
+        "qc_stages": [
+            {"stage_code": "INCOMING_RAW", "stage_name": "1. Incoming Raw Material QC (Matière Première)", "stage_order": 1, "applies_to_category": "RAW_MATERIAL", "auto_quarantine": False, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["brix", "ph", "moisture"]},
+            {"stage_code": "SEMI_FINISHED", "stage_name": "2. In-Process Semi-Finished QC (Produit Semi-Fini)", "stage_order": 2, "applies_to_category": "SEMI_FINISHED", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["ph", "moisture"]},
+            {"stage_code": "FINAL_RELEASE", "stage_name": "3. Finished Product Release (Produit Fini)", "stage_order": 3, "applies_to_category": "FINISHED_GOOD", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["ph", "moisture"]},
+        ],
         "fields": [
             {
                 "entity_type": "ITEM",
@@ -83,6 +88,12 @@ INDUSTRY_PRESETS: dict[str, dict[str, Any]] = {
         "name": "Pharmaceutical & Biotech (GMP)",
         "description": "Tailored for pharma labs & manufacturers: AMM registration, API active molecule, 2–8°C cold-chain loggers, sterility class, and GMP audits.",
         "badge": "Pharma GMP",
+        "qc_stages": [
+            {"stage_code": "INCOMING_RAW", "stage_name": "1. API & Excipient Reception QC (Matière Première)", "stage_order": 1, "applies_to_category": "RAW_MATERIAL", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["purity", "moisture", "ph"]},
+            {"stage_code": "SEMI_FINISHED", "stage_name": "2. Bulk / Granulation IPC (Produit Semi-Fini)", "stage_order": 2, "applies_to_category": "SEMI_FINISHED", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["assay", "dissolution", "ph"]},
+            {"stage_code": "PACKAGING_QC", "stage_name": "3. Blister & Primary Packaging Control", "stage_order": 3, "applies_to_category": "PACKAGING", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["seal_integrity"]},
+            {"stage_code": "FINAL_RELEASE", "stage_name": "4. Final Product QP Release (Libération de Lot)", "stage_order": 4, "applies_to_category": "FINISHED_GOOD", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["assay", "sterility"]},
+        ],
         "fields": [
             {
                 "entity_type": "ITEM",
@@ -156,6 +167,11 @@ INDUSTRY_PRESETS: dict[str, dict[str, Any]] = {
         "name": "Industrial Manufacturing & Electronics",
         "description": "Tailored for discrete manufacturing & assembly: HS customs codes, RoHS/CE compliance, alloy/voltage specs, and calibration certificates.",
         "badge": "Industrial",
+        "qc_stages": [
+            {"stage_code": "INCOMING_RAW", "stage_name": "1. Incoming Components IQC", "stage_order": 1, "applies_to_category": "RAW_MATERIAL", "auto_quarantine": False, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["tolerance"]},
+            {"stage_code": "SEMI_FINISHED", "stage_name": "2. Sub-Assembly Bench Test", "stage_order": 2, "applies_to_category": "SEMI_FINISHED", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["voltage"]},
+            {"stage_code": "FINAL_RELEASE", "stage_name": "3. Final Calibration & QA Sign-off", "stage_order": 3, "applies_to_category": "FINISHED_GOOD", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["calibration"]},
+        ],
         "fields": [
             {
                 "entity_type": "ITEM",
@@ -212,6 +228,11 @@ INDUSTRY_PRESETS: dict[str, dict[str, Any]] = {
         "name": "Cosmetics, Detergents & Chemicals",
         "description": "Tailored for chemical & cosmetic plants: INCI/CAS registry numbers, UN hazard / SDS classes, and dermatological test refs.",
         "badge": "Chem / Cosm",
+        "qc_stages": [
+            {"stage_code": "INCOMING_RAW", "stage_name": "1. Chemical Raw Material IQC", "stage_order": 1, "applies_to_category": "RAW_MATERIAL", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["ph", "viscosity"]},
+            {"stage_code": "SEMI_FINISHED", "stage_name": "2. Bulk Formulation QC (Vrac)", "stage_order": 2, "applies_to_category": "SEMI_FINISHED", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["ph", "viscosity"]},
+            {"stage_code": "FINAL_RELEASE", "stage_name": "3. Final Batch Microbiological Release", "stage_order": 3, "applies_to_category": "FINISHED_GOOD", "auto_quarantine": True, "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"], "required_parameters": ["ph", "stability"]},
+        ],
         "fields": [
             {
                 "entity_type": "ITEM",

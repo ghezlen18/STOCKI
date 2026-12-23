@@ -33,6 +33,7 @@ class WarehouseType(str, enum.Enum):
 
 class ItemCategory(str, enum.Enum):
     RAW_MATERIAL = "RAW_MATERIAL"
+    SEMI_FINISHED = "SEMI_FINISHED"
     PACKAGING = "PACKAGING"
     FINISHED_GOOD = "FINISHED_GOOD"
     CONSUMABLE = "CONSUMABLE"
@@ -233,9 +234,34 @@ class Warehouse(Base):
     warehouse_type: Mapped[WarehouseType] = mapped_column(Enum(WarehouseType), nullable=False, index=True)
     location: Mapped[Optional[str]] = mapped_column(String(160))
     capacity_units: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    custom_attributes: Mapped[dict] = mapped_column(JSON, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     stock_batches: Mapped[list["StockBatch"]] = relationship(back_populates="warehouse")
+    bins: Mapped[list["WarehouseBin"]] = relationship(
+        back_populates="warehouse", cascade="all, delete-orphan"
+    )
+
+
+class WarehouseBin(Base):
+    """Physical storage bin/slot inside a warehouse for smart slotting & space optimization."""
+    __tablename__ = "warehouse_bins"
+    __table_args__ = (UniqueConstraint("warehouse_id", "code", name="uq_warehouse_bin_code"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    warehouse_id: Mapped[int] = mapped_column(ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    zone_name: Mapped[str] = mapped_column(String(80), default="General Rack")
+    aisle: Mapped[str] = mapped_column(String(24), default="A1")
+    rack: Mapped[str] = mapped_column(String(24), default="R1")
+    level: Mapped[str] = mapped_column(String(24), default="L1")
+    storage_condition: Mapped[str] = mapped_column(String(32), default="AMBIENT")  # AMBIENT | DRY_15_20C | COLD_2_8C | FROZEN | HAZMAT | QUARANTINE
+    max_capacity_units: Mapped[float] = mapped_column(Float, default=2000.0)
+    dock_distance_score: Mapped[int] = mapped_column(Integer, default=5)  # 1 (closest to dock) .. 10 (deepest rack)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    warehouse: Mapped["Warehouse"] = relationship(back_populates="bins")
+    stock_batches: Mapped[list["StockBatch"]] = relationship(back_populates="bin")
 
 
 # ---------------------------------------------------------------------------
@@ -313,8 +339,11 @@ class StockBatch(Base):
     lot_number: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), nullable=False, index=True)
     warehouse_id: Mapped[int] = mapped_column(ForeignKey("warehouses.id"), nullable=False, index=True)
+    bin_id: Mapped[Optional[int]] = mapped_column(ForeignKey("warehouse_bins.id"), nullable=True, index=True)
     po_id: Mapped[Optional[int]] = mapped_column(ForeignKey("purchase_orders.id"), nullable=True)
     ocr_document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ocr_documents.id"), nullable=True)
+    qc_stage_code: Mapped[str] = mapped_column(String(48), default="INCOMING_RAW", index=True)
+    parent_batch_ids: Mapped[list] = mapped_column(JSON, default=list)
     quantity: Mapped[float] = mapped_column(Float, nullable=False)
     received_date: Mapped[date] = mapped_column(Date, default=date.today)
     expiry_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
@@ -327,6 +356,7 @@ class StockBatch(Base):
 
     item: Mapped["Item"] = relationship(back_populates="stock_batches")
     warehouse: Mapped["Warehouse"] = relationship(back_populates="stock_batches")
+    bin: Mapped[Optional["WarehouseBin"]] = relationship(back_populates="stock_batches")
     transfers: Mapped[list["StockTransfer"]] = relationship(
         back_populates="stock_batch", cascade="all, delete-orphan"
     )
@@ -497,5 +527,26 @@ class CustomFieldDefinition(Base):
     show_in_table: Mapped[bool] = mapped_column(Boolean, default=True)
     allowed_edit_roles: Mapped[list] = mapped_column(JSON, default=lambda: ["ADMIN"])
     display_order: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class QCWorkflowStage(Base):
+    """
+    Admin-configurable Quality Control & Production Workflow Stages for any industry.
+    E.g. Pharma GMP: Incoming Raw -> Bulk Semi-Finished (IPC) -> Packaging QC -> Final QP Release.
+    """
+    __tablename__ = "qc_workflow_stages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    stage_code: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
+    stage_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    stage_order: Mapped[int] = mapped_column(Integer, default=1)
+    applies_to_category: Mapped[str] = mapped_column(String(32), default="RAW_MATERIAL")  # RAW_MATERIAL | SEMI_FINISHED | FINISHED_GOOD | PACKAGING | ANY
+    auto_quarantine: Mapped[bool] = mapped_column(Boolean, default=True)
+    requires_lab_test: Mapped[bool] = mapped_column(Boolean, default=True)
+    allowed_signoff_roles: Mapped[list] = mapped_column(JSON, default=lambda: ["ADMIN", "QUALITY_LAB"])
+    required_parameters: Mapped[list] = mapped_column(JSON, default=list)  # e.g. ["ph", "moisture", "purity"]
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

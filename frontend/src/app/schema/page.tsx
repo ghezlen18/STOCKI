@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   Factory,
+  FlaskConical,
   Layers,
   Lock,
   Plus,
@@ -22,6 +23,7 @@ import {
   CustomFieldDefinition,
   CustomFieldEntity,
   CustomFieldType,
+  QCWorkflowStage,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
@@ -41,6 +43,7 @@ const ENTITIES: Array<{ key: CustomFieldEntity; label: string }> = [
   { key: "STOCK_BATCH", label: "Stock Batches" },
   { key: "PURCHASE_ORDER", label: "Purchase Orders" },
   { key: "CUSTOMER", label: "Customers (AR)" },
+  { key: "WAREHOUSE", label: "Warehouses" },
 ];
 
 const ALL_ROLES = ["ADMIN", "DEPARTMENT_HEAD", "PROCUREMENT", "QUALITY_LAB", "FINANCE"];
@@ -49,11 +52,24 @@ export default function SchemaStudioPage() {
   const { t } = useLanguage();
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [fields, setFields] = useState<CustomFieldDefinition[]>([]);
+  const [stages, setStages] = useState<QCWorkflowStage[]>([]);
+  const [studioMode, setStudioMode] = useState<"fields" | "stages">("fields");
   const [activeEntity, setActiveEntity] = useState<CustomFieldEntity>("ITEM");
   const [replaceOnPreset, setReplaceOnPreset] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+
+  // Add QC Stage Form
+  const [showAddStage, setShowAddStage] = useState(false);
+  const [stageCode, setStageCode] = useState("");
+  const [stageName, setStageName] = useState("");
+  const [stageOrder, setStageOrder] = useState("4");
+  const [stageCategory, setStageCategory] = useState("SEMI_FINISHED");
+  const [stageAutoQuar, setStageAutoQuar] = useState(true);
+  const [stageParamsCsv, setStageParamsCsv] = useState("ph, moisture, purity");
+  const [stageRoles, setStageRoles] = useState<string[]>(["ADMIN", "QUALITY_LAB"]);
+  const [stageDesc, setStageDesc] = useState("");
 
   // Add Field Form
   const [showAdd, setShowAdd] = useState(false);
@@ -69,12 +85,14 @@ export default function SchemaStudioPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [prof, flist] = await Promise.all([
+      const [prof, flist, stList] = await Promise.all([
         api.getCompanyProfile(),
         api.listCustomFields(undefined, true),
+        api.listQcStages(true),
       ]);
       setProfile(prof);
       setFields(flist);
+      setStages(stList);
     } catch (e) {
       setBanner({ type: "err", msg: e instanceof Error ? e.message : "Failed to load schema" });
     } finally {
@@ -175,6 +193,61 @@ export default function SchemaStudioPage() {
     await api.deleteCustomField(f.id);
     await loadAll();
     setBanner({ type: "ok", msg: `Deleted attribute '${f.label}'.` });
+  };
+
+  const toggleStageRole = (role: string) => {
+    if (role === "ADMIN") return;
+    setStageRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
+    );
+  };
+
+  const handleCreateStage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setBanner(null);
+    try {
+      const normalized = stageCode
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9_]+/g, "_")
+        .replace(/^_+/, "");
+      await api.createQcStage({
+        stage_code: normalized,
+        stage_name: stageName.trim(),
+        stage_order: parseInt(stageOrder, 10) || stages.length + 1,
+        applies_to_category: stageCategory,
+        auto_quarantine: stageAutoQuar,
+        requires_lab_test: true,
+        allowed_signoff_roles: stageRoles,
+        required_parameters: stageParamsCsv
+          .split(",")
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+        description: stageDesc.trim() || undefined,
+      });
+      setShowAddStage(false);
+      setStageCode("");
+      setStageName("");
+      setStageDesc("");
+      await loadAll();
+      setBanner({ type: "ok", msg: `Added QC workflow stage '${stageName.trim()}'.` });
+    } catch (err) {
+      setBanner({ type: "err", msg: err instanceof Error ? err.message : "Failed to create QC stage" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleStageQuarantine = async (st: QCWorkflowStage) => {
+    await api.updateQcStage(st.id, { auto_quarantine: !st.auto_quarantine });
+    await loadAll();
+  };
+
+  const handleDeleteStage = async (st: QCWorkflowStage) => {
+    await api.deleteQcStage(st.id);
+    await loadAll();
+    setBanner({ type: "ok", msg: `Deleted QC stage '${st.stage_name}'.` });
   };
 
   return (
@@ -279,6 +352,225 @@ export default function SchemaStudioPage() {
         </Card>
       )}
 
+      {/* Studio Mode Switcher: Table Attributes vs QC & Production Stages */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setStudioMode("fields")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            studioMode === "fields"
+              ? "bg-[#0F2942] text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+          )}
+        >
+          <TableProperties className={cn("h-4 w-4", studioMode === "fields" ? "text-[#10B981]" : "text-slate-400")} />
+          {t("schemaModeFields")} ({fields.filter((f) => f.is_active).length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setStudioMode("stages")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            studioMode === "stages"
+              ? "bg-[#0F2942] text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+          )}
+        >
+          <FlaskConical className={cn("h-4 w-4", studioMode === "stages" ? "text-[#10B981]" : "text-slate-400")} />
+          {t("schemaModeStages")} ({stages.filter((s) => s.is_active).length})
+        </button>
+      </div>
+
+      {studioMode === "stages" ? (
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <Button size="sm" onClick={() => setShowAddStage((v) => !v)}>
+              <Plus className="h-4 w-4" /> {t("qcStageAddBtn")}
+            </Button>
+          </div>
+
+          {showAddStage && (
+            <Card className="border-2 border-[#059669]/25">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <FlaskConical className="h-4 w-4 text-[#059669]" />
+                  {t("qcStageAddBtn")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleCreateStage} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="md:col-span-2">
+                      <label className="text-xs font-semibold text-slate-600">Stage Display Name</label>
+                      <Input
+                        value={stageName}
+                        onChange={(e) => {
+                          setStageName(e.target.value);
+                          if (!stageCode) {
+                            setStageCode(
+                              e.target.value
+                                .toUpperCase()
+                                .replace(/[^A-Z0-9]+/g, "_")
+                                .replace(/^_+|_+$/g, "")
+                            );
+                          }
+                        }}
+                        placeholder="e.g. 2b. Blister & Sterility IPC"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Stage Code (UPPER_SNAKE)</label>
+                      <Input value={stageCode} onChange={(e) => setStageCode(e.target.value)} placeholder="STERILITY_IPC" required />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Order / Sequence</label>
+                      <Input type="number" min={1} value={stageOrder} onChange={(e) => setStageOrder(e.target.value)} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Target Item Category</label>
+                      <select
+                        value={stageCategory}
+                        onChange={(e) => setStageCategory(e.target.value)}
+                        className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                      >
+                        <option value="RAW_MATERIAL">RAW_MATERIAL</option>
+                        <option value="SEMI_FINISHED">SEMI_FINISHED</option>
+                        <option value="PACKAGING">PACKAGING</option>
+                        <option value="FINISHED_GOOD">FINISHED_GOOD</option>
+                        <option value="ANY">ANY</option>
+                      </select>
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="text-xs font-semibold text-slate-600">{t("qcStageParams")}</label>
+                      <Input value={stageParamsCsv} onChange={(e) => setStageParamsCsv(e.target.value)} placeholder="assay, dissolution, sterility, ph" />
+                    </div>
+                    <div className="flex items-end pb-1">
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={stageAutoQuar}
+                          onChange={(e) => setStageAutoQuar(e.target.checked)}
+                          className="accent-[#059669]"
+                        />
+                        {t("qcStageAutoQuar")}
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                    <div className="text-xs font-bold text-[#0F2942] flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5 text-[#059669]" />
+                      {t("qcStageSignoffRoles")}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {ALL_ROLES.map((role) => {
+                        const checked = stageRoles.includes(role);
+                        return (
+                          <label
+                            key={role}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
+                              checked ? "border-[#0F2942] bg-[#0F2942] text-white" : "border-slate-200 bg-white text-slate-600"
+                            )}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={role === "ADMIN"}
+                              onChange={() => toggleStageRole(role)}
+                              className="accent-[#10B981]"
+                            />
+                            {role}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setShowAddStage(false)}>
+                      {t("cancel")}
+                    </Button>
+                    <Button type="submit" disabled={busy}>
+                      {t("save")}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="text-start px-4 py-3">Order / Stage</th>
+                    <th className="text-start px-4 py-3">Category & Metrics</th>
+                    <th className="text-start px-4 py-3">{t("qcStageSignoffRoles")}</th>
+                    <th className="text-start px-4 py-3">Quarantine Policy</th>
+                    <th className="text-end px-4 py-3">{t("actions")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {stages.map((st) => (
+                    <tr key={st.id} className={cn("hover:bg-slate-50", !st.is_active && "opacity-50")}>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2942] text-white text-xs font-bold">
+                            {st.stage_order}
+                          </span>
+                          <div>
+                            <div className="font-bold text-[#0F2942]">{st.stage_name}</div>
+                            <div className="font-mono text-xs text-slate-500">{st.stage_code}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Badge variant="info">{st.applies_to_category}</Badge>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {(st.required_parameters || []).map((p) => (
+                            <span key={p} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
+                              {p}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap gap-1">
+                          {(st.allowed_signoff_roles || []).map((r) => (
+                            <span key={r} className="rounded-md bg-[#EEF3F8] border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-[#0F2942]">
+                              {r}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Badge variant={st.auto_quarantine ? "warning" : "success"}>
+                          {st.auto_quarantine ? "AUTO-QUARANTINE" : "DIRECT TO MAIN"}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3.5 text-end">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => handleToggleStageQuarantine(st)}>
+                            {st.auto_quarantine ? "Unlock" : "Auto-Lock"}
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => handleDeleteStage(st)}>
+                            <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      ) : (
+      <>
       {/* Entity Table Selector & Add Field Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="flex flex-wrap gap-2">
@@ -539,6 +831,8 @@ export default function SchemaStudioPage() {
           </table>
         </div>
       </Card>
+      </>
+      )}
     </div>
   );
 }

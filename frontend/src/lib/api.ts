@@ -25,13 +25,16 @@ import {
   OCRSelfTestResult,
   PaymentStatus,
   PurchaseOrder,
+  QCWorkflowStage,
   QualitySpec,
   Role,
   StockBatch,
+  StorageOptimizationSummary,
   Supplier,
   SupplierInvoice,
   SystemRule,
   Warehouse,
+  WarehouseBin,
   WarehouseType,
   WhatIfRequest,
   WhatIfResponse,
@@ -243,6 +246,57 @@ export const api = {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ custom_attributes }),
+    }),
+  listWarehouseBins: (warehouseId?: number) =>
+    apiFetch<WarehouseBin[]>(
+      warehouseId ? `/api/inventory/bins?warehouse_id=${warehouseId}` : "/api/inventory/bins"
+    ),
+  createWarehouseBin: (payload: {
+    warehouse_id: number;
+    code: string;
+    zone_name: string;
+    aisle: string;
+    rack: string;
+    level: string;
+    storage_condition: string;
+    max_capacity_units: number;
+    dock_distance_score: number;
+  }) =>
+    apiFetch<WarehouseBin>("/api/inventory/bins", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getStorageOptimization: () =>
+    apiFetch<StorageOptimizationSummary>("/api/inventory/storage-optimization"),
+  assignBatchBin: (payload: { batch_id: number; target_bin_id: number; notes?: string }) =>
+    apiFetch<StockBatch>("/api/inventory/bins/assign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  produceStageBatch: (payload: {
+    output_item_id: number;
+    output_lot_number: string;
+    output_quantity: number;
+    qc_stage_code: string;
+    work_order_ref?: string;
+    inputs: Array<{ batch_id: number; quantity: number }>;
+    notes?: string;
+  }) =>
+    apiFetch<StockBatch>("/api/inventory/produce-stage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  inspectBatchQc: (
+    batchId: number,
+    payload: { measurements: Record<string, number>; notes?: string; force_release?: boolean }
+  ) =>
+    apiFetch<StockBatch>(`/api/inventory/batches/${batchId}/inspect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     }),
 
   // Finance (AP, AR & Algerian SCF Subledger)
@@ -473,6 +527,40 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ preset_key, replace_existing }),
     }),
+  listQcStages: (includeInactive = false) =>
+    apiFetch<QCWorkflowStage[]>(
+      includeInactive ? "/api/schema/qc-stages?include_inactive=true" : "/api/schema/qc-stages"
+    ),
+  createQcStage: (payload: {
+    stage_code: string;
+    stage_name: string;
+    stage_order: number;
+    applies_to_category: string;
+    auto_quarantine: boolean;
+    requires_lab_test: boolean;
+    allowed_signoff_roles: string[];
+    required_parameters: string[];
+    description?: string;
+  }) =>
+    apiFetch<QCWorkflowStage>("/api/schema/qc-stages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateQcStage: (stageId: number, payload: Partial<QCWorkflowStage>) =>
+    apiFetch<QCWorkflowStage>(`/api/schema/qc-stages/${stageId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  deleteQcStage: async (stageId: number) => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/schema/qc-stages/${stageId}`, {
+      method: "DELETE",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+  },
 };
 
 export const DOC_TYPE_LABELS: Record<OCRDocType, string> = {

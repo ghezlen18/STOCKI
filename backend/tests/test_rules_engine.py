@@ -528,5 +528,106 @@ async def test_multi_industry_schema_studio_and_field_level_rbac(client: AsyncCl
     assert b_res.json()["custom_attributes"]["sterility_class"] == "Grade A Sterile"
 
 
+@pytest.mark.asyncio
+async def test_custom_qc_stages_and_warehouse_storage_optimizer(client: AsyncClient):
+    admin_hdr = await _login(client, "admin@erp-holistic.io", "admin123")
+    qa_hdr = await _login(client, "qa@erp-holistic.io", "qa123")
+    chef_hdr = await _login(client, "chef@erp-holistic.io", "chef123")
+
+    # 1. Non-Admin (Chef / Quality Lab) CANNOT create custom QC stages (403)
+    deny = await client.post(
+        "/api/schema/qc-stages",
+        json={
+            "stage_code": "HACK_STAGE",
+            "stage_name": "Unauthorized Stage",
+            "stage_order": 9,
+            "applies_to_category": "ANY",
+            "auto_quarantine": True,
+            "allowed_signoff_roles": ["ADMIN"],
+        },
+        headers=chef_hdr,
+    )
+    assert deny.status_code == 403
+
+    # 2. Admin creates a custom Pharma IPC stage (e.g. STERILITY_IPC)
+    st_res = await client.post(
+        "/api/schema/qc-stages",
+        json={
+            "stage_code": "STERILITY_IPC",
+            "stage_name": "2b. Sterility & Bulk Filtration QC",
+            "stage_order": 2,
+            "applies_to_category": "SEMI_FINISHED",
+            "auto_quarantine": True,
+            "requires_lab_test": True,
+            "allowed_signoff_roles": ["ADMIN", "QUALITY_LAB"],
+            "required_parameters": ["ph", "moisture"],
+        },
+        headers=admin_hdr,
+    )
+    assert st_res.status_code == 201
+
+    # 3. Produce a Semi-Finished batch consuming conforming Cocoa raw lot -> auto-quarantined with parent genealogy!
+    items = (await client.get("/api/master/items", headers=admin_hdr)).json()
+    sf_item = next(i for i in items if i["category"] == "SEMI_FINISHED")
+    batches = (await client.get("/api/inventory/batches", headers=admin_hdr)).json()
+    cocoa_lot = next(b for b in batches if b["lot_number"] == "LOT-COCOA-2601")
+
+    prod_res = await client.post(
+        "/api/inventory/produce-stage",
+        json={
+            "output_item_id": sf_item["id"],
+            "output_lot_number": "LOT-SF-TEST-01",
+            "output_quantity": 180.0,
+            "qc_stage_code": "STERILITY_IPC",
+            "work_order_ref": "OF-2026-99",
+            "inputs": [{"batch_id": cocoa_lot["id"], "quantity": 100.0}],
+        },
+        headers=admin_hdr,
+    )
+    assert prod_res.status_code == 201
+    sf_batch = prod_res.json()
+    assert sf_batch["conformity_status"] == "BLOCKED"
+    assert sf_batch["qc_stage_code"] == "STERILITY_IPC"
+    assert cocoa_lot["id"] in sf_batch["parent_batch_ids"]
+
+    # 4. Internal Quality Lab inspects the Semi-Finished batch:
+    #    First with failing moisture (9.5% > 6.0%) -> stays BLOCKED
+    fail_qc = await client.post(
+        f"/api/inventory/batches/{sf_batch['id']}/inspect",
+        json={"measurements": {"ph": 6.9, "moisture": 9.5}},
+        headers=qa_hdr,
+    )
+    assert fail_qc.status_code == 200
+    assert fail_qc.json()["conformity_status"] == "BLOCKED"
+
+    #    Then with passing specs (pH 6.9, moisture 4.1%) -> auto-released to optimal MAIN bin!
+    pass_qc = await client.post(
+        f"/api/inventory/batches/{sf_batch['id']}/inspect",
+        json={"measurements": {"ph": 6.9, "moisture": 4.1}, "notes": "IPC Passed"},
+        headers=qa_hdr,
+    )
+    assert pass_qc.status_code == 200
+    assert pass_qc.json()["conformity_status"] == "CONFORMING"
+    assert pass_qc.json()["warehouse"]["warehouse_type"] == "MAIN"
+    assert pass_qc.json()["bin"] is not None
+
+    # 5. Physical Warehouse Storage Optimization detects Buffer Put-Away & Class-A Velocity Rebalance
+    opt_res = await client.get("/api/inventory/storage-optimization", headers=admin_hdr)
+    assert opt_res.status_code == 200
+    opt = opt_res.json()
+    assert opt["total_bins"] >= 6
+    assert opt["recommendations_count"] >= 1
+    movable = next(r for r in opt["recommendations"] if r["recommended_bin_id"] is not None)
+
+    move_res = await client.post(
+        "/api/inventory/bins/assign",
+        json={"batch_id": movable["batch_id"], "target_bin_id": movable["recommended_bin_id"]},
+        headers=admin_hdr,
+    )
+    assert move_res.status_code == 200
+    assert move_res.json()["bin"]["id"] == movable["recommended_bin_id"]
+
+
+
 
 

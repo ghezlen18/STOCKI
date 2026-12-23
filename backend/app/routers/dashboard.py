@@ -104,6 +104,7 @@ async def get_dashboard_summary(
             .options(
                 selectinload(StockBatch.item).selectinload(Item.quality_specs),
                 selectinload(StockBatch.warehouse),
+                selectinload(StockBatch.bin),
                 selectinload(StockBatch.lab_results),
                 selectinload(StockBatch.transfers),
             )

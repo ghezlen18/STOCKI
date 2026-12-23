@@ -5,10 +5,14 @@ import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRightLeft,
+  Boxes,
   CheckCircle2,
   Clock,
   Download,
+  Factory,
   Flame,
+  FlaskConical,
+  MapPin,
   Package,
   PackageMinus,
   Printer,
@@ -21,8 +25,18 @@ import { api } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { CustomFieldDefinition, FEFOConsumeResponse, Item, LowStockAlert, StockBatch, Warehouse, WarehouseType } from "@/lib/types";
+import {
+  CustomFieldDefinition,
+  FEFOConsumeResponse,
+  Item,
+  LowStockAlert,
+  QCWorkflowStage,
+  StockBatch,
+  Warehouse,
+  WarehouseType,
+} from "@/lib/types";
 import { CustomAttributeBadges, CustomAttributesForm } from "@/components/CustomAttributes";
+import { WarehouseStorageOptimizer } from "@/components/WarehouseStorageOptimizer";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
@@ -32,15 +46,34 @@ function InventoryContent() {
   const { user } = useAuth();
   const { t } = useLanguage();
 
+  const [viewMode, setViewMode] = useState<"batches" | "optimizer">("batches");
   const [tab, setTab] = useState<WarehouseType | "ALL">(initialTab);
   const [batches, setBatches] = useState<StockBatch[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [lowStock, setLowStock] = useState<LowStockAlert[]>([]);
+  const [qcStages, setQcStages] = useState<QCWorkflowStage[]>([]);
   const [batchFields, setBatchFields] = useState<CustomFieldDefinition[]>([]);
   const [batchAttrDraft, setBatchAttrDraft] = useState<Record<string, unknown>>({});
   const [savingAttrs, setSavingAttrs] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // Produce Next QC Stage state (Raw -> Semi-Finished -> Final)
+  const [showProduce, setShowProduce] = useState(false);
+  const [prodStageCode, setProdStageCode] = useState("SEMI_FINISHED");
+  const [prodOutItemId, setProdOutItemId] = useState("");
+  const [prodLotNum, setProdLotNum] = useState(`LOT-SF-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 899)}`);
+  const [prodOutQty, setProdOutQty] = useState("200");
+  const [prodWoRef, setProdWoRef] = useState("OF-2026-01");
+  const [prodInputBatchId, setProdInputBatchId] = useState("");
+  const [prodInputQty, setProdInputQty] = useState("100");
+  const [prodBusy, setProdBusy] = useState(false);
+
+  // Internal Quality Lab Inspection state
+  const [inspectBatch, setInspectBatch] = useState<StockBatch | null>(null);
+  const [inspectValues, setInspectValues] = useState<Record<string, string>>({});
+  const [inspectNotes, setInspectNotes] = useState("");
+  const [inspectBusy, setInspectBusy] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [selectedBatch, setSelectedBatch] = useState<StockBatch | null>(null);
 
@@ -60,19 +93,29 @@ function InventoryContent() {
   const load = async (wh: WarehouseType | "ALL" = tab) => {
     setLoading(true);
     try {
-      const [list, whList, itList, lowList, cfList] = await Promise.all([
+      const [list, whList, itList, lowList, cfList, stList] = await Promise.all([
         api.listBatches(wh),
         api.listWarehouses(),
         api.listItems(),
         api.getLowStockAlerts(),
         api.listCustomFields("STOCK_BATCH").catch(() => [] as CustomFieldDefinition[]),
+        api.listQcStages().catch(() => [] as QCWorkflowStage[]),
       ]);
       setBatches(list);
       setWarehouses(whList);
       setItems(itList);
       setLowStock(lowList);
       setBatchFields(cfList);
+      setQcStages(stList);
       if (itList[0] && !consumeItemId) setConsumeItemId(String(itList[0].id));
+      if (!prodOutItemId) {
+        const semi = itList.find((x) => x.category === "SEMI_FINISHED") || itList[0];
+        if (semi) setProdOutItemId(String(semi.id));
+      }
+      if (!prodInputBatchId) {
+        const conf = list.find((b) => b.conformity_status === "CONFORMING" && b.quantity > 0);
+        if (conf) setProdInputBatchId(String(conf.id));
+      }
     } finally {
       setLoading(false);
     }
@@ -101,6 +144,73 @@ function InventoryContent() {
       setActionError(err instanceof Error ? err.message : "Failed to save batch attributes");
     } finally {
       setSavingAttrs(false);
+    }
+  };
+
+  const handleProduceStage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prodOutItemId) return;
+    setProdBusy(true);
+    setActionError(null);
+    try {
+      await api.produceStageBatch({
+        output_item_id: Number(prodOutItemId),
+        output_lot_number: prodLotNum.trim(),
+        output_quantity: parseFloat(prodOutQty) || 1,
+        qc_stage_code: prodStageCode,
+        work_order_ref: prodWoRef || undefined,
+        inputs: prodInputBatchId
+          ? [{ batch_id: Number(prodInputBatchId), quantity: parseFloat(prodInputQty) || 1 }]
+          : [],
+      });
+      setShowProduce(false);
+      setProdLotNum(`LOT-SF-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 899)}`);
+      await load(tab);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to produce stage batch");
+    } finally {
+      setProdBusy(false);
+    }
+  };
+
+  const openLabInspect = (b: StockBatch) => {
+    const st = qcStages.find((s) => s.stage_code === b.qc_stage_code);
+    const params = new Set<string>(st?.required_parameters || []);
+    if (b.item?.min_ph != null || b.item?.max_ph != null) params.add("ph");
+    if (b.item?.max_moisture != null) params.add("moisture");
+    if (b.item?.min_brix != null || b.item?.max_brix != null) params.add("brix");
+    for (const sp of b.item?.quality_specs || []) params.add(sp.parameter_name);
+    if (params.size === 0) params.add("ph");
+    const init: Record<string, string> = {};
+    params.forEach((p) => {
+      init[p] = p === "ph" ? "7.0" : p === "moisture" ? "3.5" : "99.5";
+    });
+    setInspectValues(init);
+    setInspectNotes("");
+    setInspectBatch(b);
+  };
+
+  const handleSubmitInspect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inspectBatch) return;
+    setInspectBusy(true);
+    setActionError(null);
+    try {
+      const measurements: Record<string, number> = {};
+      Object.entries(inspectValues).forEach(([k, v]) => {
+        const n = parseFloat(v);
+        if (!Number.isNaN(n)) measurements[k] = n;
+      });
+      await api.inspectBatchQc(inspectBatch.id, {
+        measurements,
+        notes: inspectNotes || undefined,
+      });
+      setInspectBatch(null);
+      await load(tab);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Lab QC inspection failed");
+    } finally {
+      setInspectBusy(false);
     }
   };
 
@@ -210,7 +320,10 @@ function InventoryContent() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => { setShowConsume((v) => !v); setConsumeResult(null); }}>
+          <Button size="sm" variant="success" onClick={() => { setViewMode("batches"); setShowProduce((v) => !v); }}>
+            <Factory className="h-4 w-4" /> {t("produceStageBtn")}
+          </Button>
+          <Button size="sm" onClick={() => { setViewMode("batches"); setShowConsume((v) => !v); setConsumeResult(null); }}>
             <PackageMinus className="h-4 w-4" /> {t("issueStockBtn")}
           </Button>
           <Button variant="outline" size="sm" onClick={exportInventoryCsv}>
@@ -225,10 +338,180 @@ function InventoryContent() {
         </div>
       </div>
 
+      {/* Primary View Switcher: Multi-Stage FEFO Batches vs 2D Floor Map & Storage Optimizer */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setViewMode("batches")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
+            viewMode === "batches"
+              ? "bg-[#0F2942] text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+          )}
+        >
+          <Package className={cn("h-4 w-4", viewMode === "batches" ? "text-[#10B981]" : "text-slate-400")} />
+          {t("invViewBatches")} ({batches.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode("optimizer")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
+            viewMode === "optimizer"
+              ? "bg-[#0F2942] text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+          )}
+        >
+          <Boxes className={cn("h-4 w-4", viewMode === "optimizer" ? "text-[#10B981]" : "text-slate-400")} />
+          {t("invViewOptimizer")}
+        </button>
+      </div>
+
+      {viewMode === "optimizer" ? (
+        <WarehouseStorageOptimizer warehouses={warehouses} onMutated={() => load(tab)} />
+      ) : (
+      <>
+
       {actionError && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {actionError}
         </div>
+      )}
+
+      {/* Multi-Stage Production Conversion Card (Raw -> Semi-Finished -> Final) */}
+      {showProduce && (
+        <Card className="border-2 border-[#059669]/30 bg-emerald-50/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-[#0F2942]">
+              <Factory className="h-4 w-4 text-[#059669]" />
+              {t("produceStageBtn")}
+            </CardTitle>
+            <CardDescription>
+              Consumes conforming parent stock and creates the next-stage batch with full GMP traceability. Stages with Auto-Quarantine lock automatically in Blocking Zone until Quality Lab releases them.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleProduceStage} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Target QC Workflow Stage</label>
+                <select
+                  value={prodStageCode}
+                  onChange={(e) => setProdStageCode(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                >
+                  {qcStages.map((st) => (
+                    <option key={st.id} value={st.stage_code}>
+                      {st.stage_name} {st.auto_quarantine ? "(Auto-Quarantine)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Output Item (Semi-Finished / Final)</label>
+                <select
+                  value={prodOutItemId}
+                  onChange={(e) => setProdOutItemId(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                >
+                  {items.map((it) => (
+                    <option key={it.id} value={it.id}>
+                      [{it.category}] {it.sku} — {it.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600">New Output Lot #</label>
+                <Input value={prodLotNum} onChange={(e) => setProdLotNum(e.target.value)} required />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Output Quantity</label>
+                <Input type="number" step="0.01" value={prodOutQty} onChange={(e) => setProdOutQty(e.target.value)} required />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600">Parent Conforming Lot (Traceability)</label>
+                <select
+                  value={prodInputBatchId}
+                  onChange={(e) => setProdInputBatchId(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                >
+                  <option value="">None (Standalone)</option>
+                  {batches
+                    .filter((b) => b.conformity_status === "CONFORMING" && b.quantity > 0)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.lot_number} — {b.item?.sku} ({b.quantity} {b.item?.unit_of_measure})
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="flex gap-2 items-end">
+                <div className="flex-1">
+                  <label className="text-xs font-semibold text-slate-600">Input Qty Used</label>
+                  <Input type="number" step="0.01" value={prodInputQty} onChange={(e) => setProdInputQty(e.target.value)} />
+                </div>
+                <Button type="submit" disabled={prodBusy}>
+                  Create Batch
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Internal Quality Lab Inspection Modal Card */}
+      {inspectBatch && (
+        <Card className="border-2 border-[#0F2942] bg-[#EEF3F8]/40">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base text-[#0F2942]">
+                <FlaskConical className="h-4 w-4 text-[#059669]" />
+                Internal Quality Lab Inspection — {inspectBatch.lot_number} ({inspectBatch.qc_stage_code})
+              </CardTitle>
+              <CardDescription>
+                Enter measured lab values for {inspectBatch.item?.name}. Passing all thresholds automatically releases the lot to the optimal Main Warehouse bin.
+              </CardDescription>
+            </div>
+            <Button size="sm" variant="ghost" onClick={() => setInspectBatch(null)}>
+              {t("close")}
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmitInspect} className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {Object.entries(inspectValues).map(([param, val]) => (
+                  <div key={param}>
+                    <label className="text-xs font-bold uppercase text-[#0F2942]">{param}</label>
+                    <Input
+                      type="number"
+                      step="any"
+                      value={val}
+                      onChange={(e) => setInspectValues((prev) => ({ ...prev, [param]: e.target.value }))}
+                      required
+                    />
+                  </div>
+                ))}
+                <div className="col-span-2">
+                  <label className="text-xs font-semibold text-slate-600">Lab Analyst / QP Notes</label>
+                  <Input
+                    value={inspectNotes}
+                    onChange={(e) => setInspectNotes(e.target.value)}
+                    placeholder="Sampled & verified per GMP SOP..."
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setInspectBatch(null)}>
+                  {t("cancel")}
+                </Button>
+                <Button type="submit" variant="success" disabled={inspectBusy}>
+                  <CheckCircle2 className="h-4 w-4" /> Evaluate Quality Gate & Sign Off
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
       {/* FEFO Production Picking Card */}
@@ -453,7 +736,19 @@ function InventoryContent() {
 
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-slate-900">{b.item?.name}</div>
-                      <div className="text-xs font-mono text-slate-500">{b.item?.sku}</div>
+                      <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                        <span className="text-xs font-mono text-slate-500">{b.item?.sku}</span>
+                        {b.qc_stage_code && (
+                          <span className="rounded bg-[#0F2942] px-1.5 py-0.5 text-[10px] font-mono font-bold text-white">
+                            {b.qc_stage_code}
+                          </span>
+                        )}
+                        {b.parent_batch_ids && b.parent_batch_ids.length > 0 && (
+                          <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-mono text-emerald-800">
+                            Parents: #{b.parent_batch_ids.join(", #")}
+                          </span>
+                        )}
+                      </div>
                       <CustomAttributeBadges fields={batchFields} values={b.custom_attributes} />
                       {b.block_reason && (
                         <div className="mt-1 text-xs text-rose-700 flex items-center gap-1">
@@ -465,18 +760,24 @@ function InventoryContent() {
 
                     <td className="px-4 py-3.5">
                       <div className="text-xs font-semibold text-slate-800">{b.warehouse?.name}</div>
-                      <Badge
-                        variant={
-                          b.warehouse?.warehouse_type === "BLOCKING_ZONE"
-                            ? "danger"
-                            : b.warehouse?.warehouse_type === "BUFFER"
-                            ? "warning"
-                            : "info"
-                        }
-                        className="mt-1"
-                      >
-                        {b.warehouse?.warehouse_type}
-                      </Badge>
+                      <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                        <Badge
+                          variant={
+                            b.warehouse?.warehouse_type === "BLOCKING_ZONE"
+                              ? "danger"
+                              : b.warehouse?.warehouse_type === "BUFFER"
+                              ? "warning"
+                              : "info"
+                          }
+                        >
+                          {b.warehouse?.warehouse_type}
+                        </Badge>
+                        {b.bin && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F2942]">
+                            <MapPin className="h-2.5 w-2.5 text-[#059669]" /> {b.bin.code}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     <td className="px-4 py-3.5 text-end font-mono font-semibold text-slate-900">
@@ -500,6 +801,14 @@ function InventoryContent() {
                     <td className="px-4 py-3.5 text-end">
                       {isBlocked ? (
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                          <Button
+                            size="sm"
+                            variant="default"
+                            disabled={busyId === b.id}
+                            onClick={() => openLabInspect(b)}
+                          >
+                            <FlaskConical className="h-3.5 w-3.5" /> {t("runLabQcBtn")}
+                          </Button>
                           <Button
                             size="sm"
                             variant="success"
@@ -649,6 +958,8 @@ function InventoryContent() {
             </div>
           </CardContent>
         </Card>
+      )}
+      </>
       )}
     </div>
   );

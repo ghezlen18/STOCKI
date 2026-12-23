@@ -240,7 +240,11 @@ async def create_warehouse(
     current_user: User = Depends(require_permission("procurement")),
     db: AsyncSession = Depends(get_db),
 ):
-    wh = Warehouse(**payload.model_dump())
+    data = payload.model_dump()
+    data["custom_attributes"] = await validate_custom_attributes_write(
+        db, current_user, "WAREHOUSE", data.get("custom_attributes"), {}
+    )
+    wh = Warehouse(**data)
     db.add(wh)
     await db.flush()
     await record_audit(
@@ -267,6 +271,10 @@ async def update_warehouse(
     if not wh:
         raise HTTPException(status_code=404, detail="Warehouse not found")
     changes = payload.model_dump(exclude_unset=True)
+    if "custom_attributes" in changes:
+        changes["custom_attributes"] = await validate_custom_attributes_write(
+            db, current_user, "WAREHOUSE", changes["custom_attributes"], wh.custom_attributes
+        )
     for k, v in changes.items():
         setattr(wh, k, v)
     await record_audit(

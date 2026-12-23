@@ -33,6 +33,7 @@ from app.models import (
     POStatus,
     PaymentStatus,
     PurchaseOrder,
+    QCWorkflowStage,
     QualitySpec,
     Role,
     StockBatch,
@@ -43,6 +44,7 @@ from app.models import (
     TransferReason,
     User,
     Warehouse,
+    WarehouseBin,
     WarehouseType,
 )
 from app.security import hash_password
@@ -314,6 +316,76 @@ async def seed_database(db: AsyncSession) -> None:
     db.add_all([wh_main, wh_buffer, wh_block])
     await db.flush()
 
+    # 3b. Physical Warehouse Bins (Zones / Aisles / Slots for Storage Optimization)
+    bin_dock = WarehouseBin(
+        warehouse_id=wh_main.id,
+        code="A1-DOCK",
+        zone_name="Fast-Pick Dock Bay",
+        aisle="A1",
+        rack="R1",
+        level="L1",
+        storage_condition="DRY_15_20C",
+        max_capacity_units=2500.0,
+        dock_distance_score=1,
+    )
+    bin_cold = WarehouseBin(
+        warehouse_id=wh_main.id,
+        code="A2-COLD",
+        zone_name="Cold-Chain Chamber (2–8°C)",
+        aisle="A2",
+        rack="R1",
+        level="L1",
+        storage_condition="COLD_2_8C",
+        max_capacity_units=2200.0,
+        dock_distance_score=2,
+    )
+    bin_ambient = WarehouseBin(
+        warehouse_id=wh_main.id,
+        code="B1-AMB",
+        zone_name="Ambient Pallet Rack",
+        aisle="B1",
+        rack="R2",
+        level="L1",
+        storage_condition="AMBIENT",
+        max_capacity_units=3000.0,
+        dock_distance_score=4,
+    )
+    bin_deep = WarehouseBin(
+        warehouse_id=wh_main.id,
+        code="C1-DEEP",
+        zone_name="Deep Bulk Reserve Rack",
+        aisle="C1",
+        rack="R4",
+        level="L3",
+        storage_condition="DRY_15_20C",
+        max_capacity_units=4000.0,
+        dock_distance_score=9,
+    )
+    bin_buf = WarehouseBin(
+        warehouse_id=wh_buffer.id,
+        code="BUF-01",
+        zone_name="Inbound Receiving Staging",
+        aisle="D0",
+        rack="S1",
+        level="L1",
+        storage_condition="AMBIENT",
+        max_capacity_units=1500.0,
+        dock_distance_score=1,
+    )
+    bin_blk = WarehouseBin(
+        warehouse_id=wh_block.id,
+        code="BLK-Q1",
+        zone_name="Locked Quarantine Cage",
+        aisle="Z9",
+        rack="Q1",
+        level="L1",
+        storage_condition="QUARANTINE",
+        max_capacity_units=5000.0,
+        dock_distance_score=10,
+    )
+    db.add_all([bin_dock, bin_cold, bin_ambient, bin_deep, bin_buf, bin_blk])
+    await db.flush()
+
     # 4. Suppliers
     sup_agro = Supplier(
         code="SUP-001",
@@ -404,7 +476,35 @@ async def seed_database(db: AsyncSession) -> None:
         min_stock_level=50.0,
         requires_coa=False,
     )
-    db.add_all([item_cocoa, item_syrup, item_fruit, item_foil])
+    item_semi = Item(
+        sku="SF-COCOA-MIX",
+        name="Semi-Finished Blended Cocoa Base (IPC Bulk)",
+        category=ItemCategory.SEMI_FINISHED,
+        unit_of_measure="kg",
+        standard_unit_price=1650.0,
+        min_ph=6.5,
+        max_ph=7.3,
+        max_moisture=6.0,
+        shelf_life_days=90,
+        min_stock_level=150.0,
+        requires_coa=True,
+        custom_attributes={"storage_temp": "15–20°C Dry"},
+    )
+    item_final = Item(
+        sku="FG-CHOC-BAR",
+        name="MRIGLA Finished Agro-Food Lot (Packaged)",
+        category=ItemCategory.FINISHED_GOOD,
+        unit_of_measure="units",
+        standard_unit_price=420.0,
+        min_ph=6.2,
+        max_ph=7.2,
+        max_moisture=4.5,
+        shelf_life_days=365,
+        min_stock_level=500.0,
+        requires_coa=True,
+        custom_attributes={"storage_temp": "15–20°C Dry"},
+    )
+    db.add_all([item_cocoa, item_syrup, item_fruit, item_foil, item_semi, item_final])
     await db.flush()
 
     db.add_all(
@@ -723,13 +823,15 @@ async def seed_database(db: AsyncSession) -> None:
     db.add_all([doc1, doc2, doc3])
     await db.flush()
 
-    # 8. Stock Batches (FEFO + Blocking Zone)
+    # 8. Stock Batches (FEFO + Blocking Zone + Physical Bins)
     batch_cocoa = StockBatch(
         lot_number="LOT-COCOA-2601",
         item_id=item_cocoa.id,
         warehouse_id=wh_main.id,
+        bin_id=bin_deep.id,  # Placed in deep rack so Storage Optimizer flags Class-A Velocity Rebalance!
         po_id=po1.id,
         ocr_document_id=doc1.id,
+        qc_stage_code="INCOMING_RAW",
         quantity=500.0,
         received_date=today - timedelta(days=1),
         expiry_date=today + timedelta(days=240),
@@ -739,7 +841,9 @@ async def seed_database(db: AsyncSession) -> None:
         lot_number="LOT-CIT-5502",
         item_id=item_fruit.id,
         warehouse_id=wh_main.id,
+        bin_id=bin_cold.id,
         po_id=po3.id,
+        qc_stage_code="INCOMING_RAW",
         quantity=1500.0,
         received_date=today - timedelta(days=2),
         expiry_date=today + timedelta(days=18),  # Expiring soon (FEFO top priority!)
@@ -749,6 +853,8 @@ async def seed_database(db: AsyncSession) -> None:
         lot_number="LOT-FOIL-902",
         item_id=item_foil.id,
         warehouse_id=wh_buffer.id,
+        bin_id=bin_buf.id,
+        qc_stage_code="INCOMING_RAW",
         quantity=35.0,
         received_date=today - timedelta(days=10),
         expiry_date=today + timedelta(days=520),
@@ -758,8 +864,10 @@ async def seed_database(db: AsyncSession) -> None:
         lot_number="LOT-GLUC-8821",
         item_id=item_syrup.id,
         warehouse_id=wh_block.id,
+        bin_id=bin_blk.id,
         po_id=po2.id,
         ocr_document_id=doc2.id,
+        qc_stage_code="INCOMING_RAW",
         quantity=3000.0,
         received_date=today,
         expiry_date=today + timedelta(days=165),
@@ -1112,6 +1220,55 @@ async def seed_database(db: AsyncSession) -> None:
                 show_in_table=True,
                 allowed_edit_roles=["ADMIN", "DEPARTMENT_HEAD", "FINANCE"],
                 display_order=1,
+            ),
+            CustomFieldDefinition(
+                entity_type="WAREHOUSE",
+                field_key="temp_monitoring_system",
+                label="Environmental Sensor / BMS ID",
+                field_type="TEXT",
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "QUALITY_LAB"],
+                display_order=1,
+            ),
+        ]
+    )
+
+    # 13b. Admin-Customizable Multi-Stage Quality Control & Production Workflow
+    db.add_all(
+        [
+            QCWorkflowStage(
+                stage_code="INCOMING_RAW",
+                stage_name="1. Incoming Raw Material QC (Matière Première)",
+                stage_order=1,
+                applies_to_category="RAW_MATERIAL",
+                auto_quarantine=False,
+                requires_lab_test=True,
+                allowed_signoff_roles=["ADMIN", "QUALITY_LAB"],
+                required_parameters=["ph", "moisture"],
+                description="Supplier COA / dock inspection before releasing raw material to Main Warehouse.",
+            ),
+            QCWorkflowStage(
+                stage_code="SEMI_FINISHED",
+                stage_name="2. In-Process Semi-Finished QC (Produit Semi-Fini / IPC)",
+                stage_order=2,
+                applies_to_category="SEMI_FINISHED",
+                auto_quarantine=True,
+                requires_lab_test=True,
+                allowed_signoff_roles=["ADMIN", "QUALITY_LAB"],
+                required_parameters=["ph", "moisture"],
+                description="Bulk / intermediate batch held in Quarantine until internal lab clears IPC metrics.",
+            ),
+            QCWorkflowStage(
+                stage_code="FINAL_RELEASE",
+                stage_name="3. Finished Product Release (Produit Fini / Libération de Lot)",
+                stage_order=3,
+                applies_to_category="FINISHED_GOOD",
+                auto_quarantine=True,
+                requires_lab_test=True,
+                allowed_signoff_roles=["ADMIN", "QUALITY_LAB"],
+                required_parameters=["ph", "moisture"],
+                description="Final quality sign-off before packaged lot is released for customer dispatch.",
             ),
         ]
     )

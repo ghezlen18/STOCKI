@@ -149,12 +149,14 @@ class WarehouseCreate(BaseModel):
     warehouse_type: WarehouseType
     location: Optional[str] = None
     capacity_units: Optional[float] = None
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
 
 
 class WarehouseUpdate(BaseModel):
     name: Optional[str] = None
     location: Optional[str] = None
     capacity_units: Optional[float] = None
+    custom_attributes: Optional[dict[str, Any]] = None
     is_active: Optional[bool] = None
 
 
@@ -166,6 +168,37 @@ class WarehouseRead(BaseModel):
     warehouse_type: WarehouseType
     location: Optional[str] = None
     capacity_units: Optional[float] = None
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
+    is_active: bool
+
+
+class WarehouseBinCreate(BaseModel):
+    warehouse_id: int
+    code: str = Field(..., min_length=2, max_length=40)
+    zone_name: str = "General Rack"
+    aisle: str = "A1"
+    rack: str = "R1"
+    level: str = "L1"
+    storage_condition: str = Field(
+        "AMBIENT",
+        pattern="^(AMBIENT|DRY_15_20C|COLD_2_8C|FROZEN|HAZMAT|QUARANTINE)$",
+    )
+    max_capacity_units: float = Field(2000.0, gt=0)
+    dock_distance_score: int = Field(5, ge=1, le=10)
+
+
+class WarehouseBinRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    warehouse_id: int
+    code: str
+    zone_name: str
+    aisle: str
+    rack: str
+    level: str
+    storage_condition: str
+    max_capacity_units: float
+    dock_distance_score: int
     is_active: bool
 
 
@@ -284,8 +317,11 @@ class StockBatchRead(BaseModel):
     lot_number: str
     item_id: int
     warehouse_id: int
+    bin_id: Optional[int] = None
     po_id: Optional[int] = None
     ocr_document_id: Optional[int] = None
+    qc_stage_code: str = "INCOMING_RAW"
+    parent_batch_ids: list[int] = []
     quantity: float
     received_date: date
     expiry_date: date
@@ -295,6 +331,7 @@ class StockBatchRead(BaseModel):
     custom_attributes: dict[str, Any] = Field(default_factory=dict)
     item: Optional[ItemRead] = None
     warehouse: Optional[WarehouseRead] = None
+    bin: Optional[WarehouseBinRead] = None
     lab_results: list[LabResultRead] = []
     transfers: list[StockTransferRead] = []
 
@@ -670,12 +707,12 @@ class DashboardSummary(BaseModel):
 # Multi-Industry Extensible Schema Studio Schemas
 # ---------------------------------------------------------------------------
 
-VALID_ENTITY_TYPES = ("ITEM", "SUPPLIER", "STOCK_BATCH", "PURCHASE_ORDER", "CUSTOMER")
+VALID_ENTITY_TYPES = ("ITEM", "SUPPLIER", "STOCK_BATCH", "PURCHASE_ORDER", "CUSTOMER", "WAREHOUSE")
 VALID_FIELD_TYPES = ("TEXT", "NUMBER", "BOOLEAN", "DATE", "SELECT")
 
 
 class CustomFieldCreate(BaseModel):
-    entity_type: str = Field(..., pattern="^(ITEM|SUPPLIER|STOCK_BATCH|PURCHASE_ORDER|CUSTOMER)$")
+    entity_type: str = Field(..., pattern="^(ITEM|SUPPLIER|STOCK_BATCH|PURCHASE_ORDER|CUSTOMER|WAREHOUSE)$")
     field_key: str = Field(..., min_length=2, max_length=64, pattern="^[a-z][a-z0-9_]*$")
     label: str = Field(..., min_length=1, max_length=120)
     field_type: str = Field("TEXT", pattern="^(TEXT|NUMBER|BOOLEAN|DATE|SELECT)$")
@@ -738,4 +775,125 @@ class CompanyProfileRead(BaseModel):
     industry_profile: str
     company_name: str
     presets: list[IndustryPresetRead] = []
+
+
+# ---------------------------------------------------------------------------
+# Customizable Multi-Stage QC & Production Workflow + Storage Optimizer
+# ---------------------------------------------------------------------------
+
+class QCWorkflowStageCreate(BaseModel):
+    stage_code: str = Field(..., min_length=2, max_length=48, pattern="^[A-Z][A-Z0-9_]*$")
+    stage_name: str = Field(..., min_length=2, max_length=120)
+    stage_order: int = 1
+    applies_to_category: str = Field(
+        "ANY",
+        pattern="^(RAW_MATERIAL|SEMI_FINISHED|FINISHED_GOOD|PACKAGING|CONSUMABLE|ANY)$",
+    )
+    auto_quarantine: bool = True
+    requires_lab_test: bool = True
+    allowed_signoff_roles: list[str] = Field(default_factory=lambda: ["ADMIN", "QUALITY_LAB"])
+    required_parameters: list[str] = Field(default_factory=list)
+    description: Optional[str] = None
+
+
+class QCWorkflowStageUpdate(BaseModel):
+    stage_name: Optional[str] = None
+    stage_order: Optional[int] = None
+    applies_to_category: Optional[str] = None
+    auto_quarantine: Optional[bool] = None
+    requires_lab_test: Optional[bool] = None
+    allowed_signoff_roles: Optional[list[str]] = None
+    required_parameters: Optional[list[str]] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class QCWorkflowStageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    stage_code: str
+    stage_name: str
+    stage_order: int
+    applies_to_category: str
+    auto_quarantine: bool
+    requires_lab_test: bool
+    allowed_signoff_roles: list[str] = []
+    required_parameters: list[str] = []
+    description: Optional[str] = None
+    is_active: bool
+    created_at: datetime
+
+
+class ProduceStageInput(BaseModel):
+    batch_id: int
+    quantity: float = Field(..., gt=0)
+
+
+class ProduceStageRequest(BaseModel):
+    output_item_id: int
+    output_lot_number: str = Field(..., min_length=2, max_length=80)
+    output_quantity: float = Field(..., gt=0)
+    qc_stage_code: str
+    work_order_ref: Optional[str] = None
+    inputs: list[ProduceStageInput] = Field(default_factory=list)
+    notes: Optional[str] = None
+
+
+class BatchInspectRequest(BaseModel):
+    measurements: dict[str, float] = Field(default_factory=dict)
+    notes: Optional[str] = None
+    force_release: bool = False
+
+
+class AssignBinRequest(BaseModel):
+    batch_id: int
+    target_bin_id: int
+    notes: Optional[str] = None
+
+
+class BinOccupancyRead(BaseModel):
+    bin_id: int
+    warehouse_id: int
+    warehouse_code: str
+    warehouse_name: str
+    warehouse_type: str
+    code: str
+    zone_name: str
+    aisle: str
+    rack: str
+    level: str
+    storage_condition: str
+    dock_distance_score: int
+    max_capacity_units: float
+    used_units: float
+    fill_pct: float
+    status: str  # OPTIMAL | HIGH | OVER_CAPACITY | EMPTY
+    batches: list[dict[str, Any]] = []
+
+
+class StorageRecommendation(BaseModel):
+    id: str
+    rec_type: str  # VELOCITY_REBALANCE | BUFFER_PUTAWAY | CONDITION_MISMATCH | EXPIRY_WASTE_RISK | OVER_CAPACITY
+    priority: str  # HIGH | MEDIUM | LOW
+    batch_id: int
+    lot_number: str
+    item_sku: str
+    item_name: str
+    abc_class: str
+    current_bin_code: Optional[str] = None
+    recommended_bin_id: Optional[int] = None
+    recommended_bin_code: Optional[str] = None
+    title: str
+    reason: str
+    estimated_benefit: str
+
+
+class StorageOptimizationSummary(BaseModel):
+    total_bins: int
+    avg_fill_pct: float
+    overcrowded_bins: int
+    recommendations_count: int
+    abc_breakdown: dict[str, int] = {}
+    bins: list[BinOccupancyRead] = []
+    recommendations: list[StorageRecommendation] = []
 

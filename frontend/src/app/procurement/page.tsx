@@ -688,6 +688,7 @@ export default function ProcurementPage() {
                       className="flex h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
                     >
                       <option value="RAW_MATERIAL">RAW_MATERIAL</option>
+                      <option value="SEMI_FINISHED">SEMI_FINISHED</option>
                       <option value="PACKAGING">PACKAGING</option>
                       <option value="FINISHED_GOOD">FINISHED_GOOD</option>
                       <option value="CONSUMABLE">CONSUMABLE</option>

@@ -17,7 +17,7 @@ from sqlalchemy import asc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import CustomFieldDefinition, SystemRule, User
+from app.models import CustomFieldDefinition, QCWorkflowStage, SystemRule, User
 from app.schemas import (
     ApplyPresetRequest,
     CompanyProfileRead,
@@ -25,6 +25,9 @@ from app.schemas import (
     CustomFieldRead,
     CustomFieldUpdate,
     IndustryPresetRead,
+    QCWorkflowStageCreate,
+    QCWorkflowStageRead,
+    QCWorkflowStageUpdate,
 )
 from app.security import get_current_user, record_audit, require_permission
 from app.services.custom_fields import INDUSTRY_PRESETS
@@ -251,6 +254,41 @@ async def apply_industry_preset(
             )
             added += 1
 
+    # Sync customizable QC Workflow Stages from the selected industry preset
+    if payload.replace_existing:
+        existing_stages = (await db.execute(select(QCWorkflowStage))).scalars().all()
+        for st in existing_stages:
+            st.is_active = False
+
+    for st_def in preset.get("qc_stages") or []:
+        ex_st = (
+            await db.execute(
+                select(QCWorkflowStage).where(QCWorkflowStage.stage_code == st_def["stage_code"])
+            )
+        ).scalars().first()
+        if ex_st:
+            ex_st.stage_name = st_def["stage_name"]
+            ex_st.stage_order = st_def["stage_order"]
+            ex_st.applies_to_category = st_def["applies_to_category"]
+            ex_st.auto_quarantine = st_def["auto_quarantine"]
+            ex_st.allowed_signoff_roles = st_def["allowed_signoff_roles"]
+            ex_st.required_parameters = st_def.get("required_parameters", [])
+            ex_st.is_active = True
+        else:
+            db.add(
+                QCWorkflowStage(
+                    stage_code=st_def["stage_code"],
+                    stage_name=st_def["stage_name"],
+                    stage_order=st_def["stage_order"],
+                    applies_to_category=st_def["applies_to_category"],
+                    auto_quarantine=st_def["auto_quarantine"],
+                    requires_lab_test=True,
+                    allowed_signoff_roles=st_def["allowed_signoff_roles"],
+                    required_parameters=st_def.get("required_parameters", []),
+                    is_active=True,
+                )
+            )
+
     # Update industry_profile rule
     prof_rule = (
         await db.execute(select(SystemRule).where(SystemRule.rule_key == "industry_profile"))
@@ -285,3 +323,118 @@ async def apply_industry_preset(
         .order_by(asc(CustomFieldDefinition.entity_type), asc(CustomFieldDefinition.display_order))
     )
     return list(res.scalars().all())
+
+
+# ---------------------------------------------------------------------------
+# Admin-Customizable Multi-Stage QC & Production Workflow Stages
+# ---------------------------------------------------------------------------
+
+@router.get("/qc-stages", response_model=list[QCWorkflowStageRead])
+async def list_qc_stages(
+    include_inactive: bool = False,
+    _user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List configured Quality Control workflow stages (ordered by stage_order)."""
+    stmt = select(QCWorkflowStage).order_by(asc(QCWorkflowStage.stage_order), asc(QCWorkflowStage.id))
+    if not include_inactive:
+        stmt = stmt.where(QCWorkflowStage.is_active == True)  # noqa: E712
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+@router.post("/qc-stages", response_model=QCWorkflowStageRead, status_code=201)
+async def create_qc_stage(
+    payload: QCWorkflowStageCreate,
+    current_user: User = Depends(require_permission("schema_manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    """ADMIN ONLY: Define a new Quality Control / Production intervention stage."""
+    dup = (
+        await db.execute(select(QCWorkflowStage).where(QCWorkflowStage.stage_code == payload.stage_code))
+    ).scalars().first()
+    if dup:
+        raise HTTPException(status_code=409, detail=f"QC stage '{payload.stage_code}' already exists")
+
+    roles = list(dict.fromkeys(["ADMIN", *(payload.allowed_signoff_roles or ["QUALITY_LAB"])]))
+    stage = QCWorkflowStage(
+        stage_code=payload.stage_code,
+        stage_name=payload.stage_name,
+        stage_order=payload.stage_order,
+        applies_to_category=payload.applies_to_category,
+        auto_quarantine=payload.auto_quarantine,
+        requires_lab_test=payload.requires_lab_test,
+        allowed_signoff_roles=roles,
+        required_parameters=payload.required_parameters,
+        description=payload.description,
+        is_active=True,
+    )
+    db.add(stage)
+    await db.flush()
+    await record_audit(
+        db,
+        user=current_user,
+        action="QC_STAGE_CREATE",
+        entity_type="QCWorkflowStage",
+        entity_id=stage.stage_code,
+        summary=f"Created QC workflow stage '{stage.stage_name}' (order {stage.stage_order}, auto_quarantine={stage.auto_quarantine})",
+        details={"allowed_signoff_roles": roles, "required_parameters": stage.required_parameters},
+    )
+    await db.commit()
+    await db.refresh(stage)
+    return stage
+
+
+@router.patch("/qc-stages/{stage_id}", response_model=QCWorkflowStageRead)
+async def update_qc_stage(
+    stage_id: int,
+    payload: QCWorkflowStageUpdate,
+    current_user: User = Depends(require_permission("schema_manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    """ADMIN ONLY: Edit a QC stage's name, order, auto-quarantine flag, sign-off roles, or required metrics."""
+    stage = (await db.execute(select(QCWorkflowStage).where(QCWorkflowStage.id == stage_id))).scalars().first()
+    if not stage:
+        raise HTTPException(status_code=404, detail="QC workflow stage not found")
+
+    changes = payload.model_dump(exclude_unset=True)
+    if "allowed_signoff_roles" in changes and changes["allowed_signoff_roles"] is not None:
+        changes["allowed_signoff_roles"] = list(dict.fromkeys(["ADMIN", *changes["allowed_signoff_roles"]]))
+    for k, v in changes.items():
+        setattr(stage, k, v)
+
+    await record_audit(
+        db,
+        user=current_user,
+        action="QC_STAGE_UPDATE",
+        entity_type="QCWorkflowStage",
+        entity_id=stage.stage_code,
+        summary=f"Updated QC workflow stage '{stage.stage_name}'",
+        details=changes,
+    )
+    await db.commit()
+    await db.refresh(stage)
+    return stage
+
+
+@router.delete("/qc-stages/{stage_id}", status_code=204)
+async def delete_qc_stage(
+    stage_id: int,
+    current_user: User = Depends(require_permission("schema_manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    """ADMIN ONLY: Delete a QC workflow stage."""
+    stage = (await db.execute(select(QCWorkflowStage).where(QCWorkflowStage.id == stage_id))).scalars().first()
+    if not stage:
+        raise HTTPException(status_code=404, detail="QC workflow stage not found")
+    code, name = stage.stage_code, stage.stage_name
+    await db.delete(stage)
+    await record_audit(
+        db,
+        user=current_user,
+        action="QC_STAGE_DELETE",
+        entity_type="QCWorkflowStage",
+        entity_id=code,
+        summary=f"Deleted QC workflow stage '{name}' ({code})",
+    )
+    await db.commit()
