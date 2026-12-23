@@ -8,6 +8,7 @@ import {
   BookOpenCheck,
   BrainCircuit,
   CheckCircle2,
+  Cpu,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
@@ -21,6 +22,7 @@ import {
   AnomalySummary,
   ForecastSummary,
   JournalEntry,
+  MLRegistryStatus,
   OCRCorrection,
   WhatIfRequest,
   WhatIfResponse,
@@ -28,7 +30,7 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 
-type TabKey = "radar" | "forecast" | "learning";
+type TabKey = "radar" | "forecast" | "learning" | "ml";
 
 const DEFAULT_SIM: WhatIfRequest = {
   price_shift_pct: 15,
@@ -47,6 +49,8 @@ export default function AIInsightsPage() {
   const [forecast, setForecast] = useState<ForecastSummary | null>(null);
   const [corrections, setCorrections] = useState<OCRCorrection[]>([]);
   const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [mlStatus, setMlStatus] = useState<MLRegistryStatus | null>(null);
+  const [retraining, setRetraining] = useState(false);
 
   // Interactive What-If state
   const [simInput, setSimInput] = useState<WhatIfRequest>(DEFAULT_SIM);
@@ -57,16 +61,18 @@ export default function AIInsightsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [anomRes, foreRes, corrRes, jourRes] = await Promise.all([
+      const [anomRes, foreRes, corrRes, jourRes, mlRes] = await Promise.all([
         api.getAiAnomalies(),
         api.getAiForecast(),
         api.listLearnedCorrections(),
         api.listJournalEntries().catch(() => [] as JournalEntry[]),
+        api.getMlStatus().catch(() => null),
       ]);
       setAnomalies(anomRes);
       setForecast(foreRes);
       setCorrections(corrRes);
       setJournal(jourRes);
+      setMlStatus(mlRes);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load AI insights");
     } finally {
@@ -98,6 +104,20 @@ export default function AIInsightsPage() {
       customer_delay_days: 0,
     });
     setSimResult(null);
+  };
+
+  const handleRetrainMl = async () => {
+    setRetraining(true);
+    setError(null);
+    try {
+      const updated = await api.retrainMlModels();
+      setMlStatus(updated);
+      await loadAll();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to retrain ML models");
+    } finally {
+      setRetraining(false);
+    }
   };
 
   const totalExposure = useMemo(
@@ -185,6 +205,23 @@ export default function AIInsightsPage() {
           {t("aiTabLearning")}
           <span className="rounded-full bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-[10px] font-bold">
             {corrections.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("ml")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
+            tab === "ml"
+              ? "bg-[#0F2942] text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+          )}
+        >
+          <Cpu className={cn("h-4 w-4", tab === "ml" ? "text-[#10B981]" : "text-[#059669]")} />
+          {t("aiTabMl")}
+          <span className="rounded-full bg-[#059669]/15 text-[#059669] px-1.5 py-0.5 text-[10px] font-bold">
+            {mlStatus?.models.length || 3}
           </span>
         </button>
       </div>
@@ -749,6 +786,96 @@ export default function AIInsightsPage() {
               </table>
             </div>
           </Card>
+        </div>
+      )}
+
+      {/* TAB 4: TRAINED SCIKIT-LEARN ML MODELS & HELD-OUT EVALUATION METRICS */}
+      {tab === "ml" && mlStatus && (
+        <div className="space-y-5">
+          <Card className="border-2 border-[#0F2942]/15 bg-gradient-to-r from-[#0F2942] to-[#163B5C] text-white">
+            <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+                  <Cpu className="h-3.5 w-3.5" /> {mlStatus.framework.toUpperCase()} · PERSISTED .JOBLIB ARTIFACTS
+                </div>
+                <h2 className="text-lg font-extrabold">
+                  Live Production Machine Learning Ensemble ({mlStatus.models.length} Active Models)
+                </h2>
+                <p className="text-xs text-slate-300">
+                  Evaluated on held-out 80/20 test splits · Last trained:{" "}
+                  <span className="font-mono">{new Date(mlStatus.trained_at).toLocaleString()}</span>
+                </p>
+              </div>
+              <Button
+                variant="success"
+                size="sm"
+                onClick={handleRetrainMl}
+                disabled={retraining}
+                className="shrink-0"
+              >
+                <RefreshCw className={cn("h-4 w-4", retraining && "animate-spin")} />
+                {retraining ? "Training..." : t("retrainMlBtn")}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {mlStatus.models.map((m) => (
+              <Card key={m.key} className="border-t-4 border-t-[#059669] flex flex-col justify-between">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="success">{m.status}</Badge>
+                    <span className="font-mono text-[11px] text-slate-500">{m.artifact_file}</span>
+                  </div>
+                  <CardTitle className="text-base text-[#0F2942] mt-2">{m.name}</CardTitle>
+                  <CardDescription className="text-xs font-mono text-[#059669] font-semibold">
+                    {m.algorithm}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Held-Out Metrics Grid */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {Object.entries(m.metrics)
+                      .filter(([k]) => !k.endsWith("_samples"))
+                      .map(([k, val]) => (
+                        <div key={k} className="rounded-xl bg-[#EEF3F8] border border-slate-200 p-2.5">
+                          <div className="text-[10px] font-bold uppercase text-slate-500">
+                            {k.replace(/_/g, " ")}
+                          </div>
+                          <div className="text-lg font-extrabold font-mono text-[#0F2942] mt-0.5">
+                            {k.includes("pct") ? `${val}%` : val}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+
+                  <div className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-200">
+                    <div className="font-semibold text-slate-800 mb-0.5">Benchmark Dataset</div>
+                    <div>{m.dataset_profile}</div>
+                    {m.metrics.train_samples && (
+                      <div className="font-mono text-[11px] text-slate-500 mt-1">
+                        Train: {m.metrics.train_samples} · Held-out Test: {m.metrics.test_samples}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Input Features</div>
+                    <div className="flex flex-wrap gap-1">
+                      {m.features.map((feat) => (
+                        <span
+                          key={feat}
+                          className="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-700"
+                        >
+                          {feat}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   BookOpenCheck,
   Building2,
+  CalendarClock,
   CheckCircle2,
   CreditCard,
   Download,
@@ -20,6 +21,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import {
   Customer,
   CustomerInvoice,
+  DraftAccrual,
   JournalEntry,
   PaymentStatus,
   SupplierInvoice,
@@ -27,7 +29,7 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
-type FinTab = "ap" | "ar" | "scf";
+type FinTab = "ap" | "ar" | "scf" | "accruals";
 
 export default function FinancePage() {
   const { t } = useLanguage();
@@ -36,6 +38,9 @@ export default function FinancePage() {
   const [receivables, setReceivables] = useState<CustomerInvoice[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [accruals, setAccruals] = useState<DraftAccrual[]>([]);
+  const [postingAccruals, setPostingAccruals] = useState(false);
+  const [accrualMsg, setAccrualMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
   // Create AR form state
@@ -53,18 +58,36 @@ export default function FinancePage() {
   const [arError, setArError] = useState<string | null>(null);
 
   const load = async () => {
-    const [apList, arList, custList, jourList] = await Promise.all([
+    const [apList, arList, custList, jourList, accList] = await Promise.all([
       api.listInvoices(),
       api.listReceivables(),
       api.listCustomers(),
       api.listJournalEntries(),
+      api.getDraftAccruals().catch(() => [] as DraftAccrual[]),
     ]);
     setInvoices(apList);
     setReceivables(arList);
     setCustomers(custList);
     setJournal(jourList);
+    setAccruals(accList);
     if (!arCustomerId && custList.length > 0) {
       setArCustomerId(String(custList[0].id));
+    }
+  };
+
+  const handlePostAccruals = async (poIds?: number[]) => {
+    setPostingAccruals(true);
+    setAccrualMsg(null);
+    try {
+      const res = await api.postDraftAccruals(poIds);
+      setAccrualMsg(
+        res.posted_count > 0
+          ? `Posted ${res.posted_count} balanced SCF 408 accrual entry (${formatCurrency(res.total_accrued_ttc)}) into Algerian SCF Journal.`
+          : "All eligible month-end accruals are already posted."
+      );
+      await load();
+    } finally {
+      setPostingAccruals(false);
     }
   };
 
@@ -257,6 +280,20 @@ export default function FinancePage() {
         >
           <BookOpenCheck className={cn("h-4 w-4", tab === "scf" ? "text-[#10B981]" : "text-slate-400")} />
           {t("finTabScf")} ({journal.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("accruals")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
+            tab === "accruals"
+              ? "bg-[#0F2942] text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+          )}
+        >
+          <CalendarClock className={cn("h-4 w-4", tab === "accruals" ? "text-[#10B981]" : "text-amber-500")} />
+          {t("finTabAccruals")} ({accruals.filter((a) => !a.already_posted).length})
         </button>
       </div>
 
@@ -568,6 +605,98 @@ export default function FinancePage() {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* TAB 4: MONTH-END DRAFT ACCRUALS — ALGERIAN SCF 408 (FACTURES NON PARVENUES / GRNI) */}
+      {tab === "accruals" && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <div>
+              <div className="font-bold text-[#0F2942] text-sm">
+                Algerian SCF 408 — Factures Non Parvenues (GRNI Month-End Close)
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">
+                Automatically detects goods physically received without a matched supplier invoice and prepares balanced Debit 601/6026 + Debit 44586 (TVA 19%) / Credit 408 entries.
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="success"
+              disabled={postingAccruals || accruals.every((a) => a.already_posted)}
+              onClick={() => handlePostAccruals()}
+              className="shrink-0"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {postingAccruals ? "Posting..." : t("postAccrualsBtn")}
+            </Button>
+          </div>
+
+          {accrualMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+              {accrualMsg}
+            </div>
+          )}
+
+          <Card>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="text-start px-4 py-3">PO / Supplier</th>
+                    <th className="text-start px-4 py-3">Debit SCF Expense</th>
+                    <th className="text-end px-4 py-3">Unbilled HT</th>
+                    <th className="text-end px-4 py-3">TVA 44586 (19%)</th>
+                    <th className="text-end px-4 py-3">Credit 408 (TTC)</th>
+                    <th className="text-start px-4 py-3">{t("status")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {accruals.map((a) => (
+                    <tr key={a.po_id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3.5">
+                        <div className="font-mono font-bold text-[#0F2942]">{a.po_number}</div>
+                        <div className="text-xs text-slate-500">{a.supplier_name}</div>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs font-medium text-slate-700">
+                        {a.scf_expense_account}
+                      </td>
+                      <td className="px-4 py-3.5 text-end font-mono font-semibold text-[#0F2942]">
+                        {formatCurrency(a.accrual_ht)}
+                      </td>
+                      <td className="px-4 py-3.5 text-end font-mono text-xs text-slate-600">
+                        {formatCurrency(a.tva_44586)}
+                      </td>
+                      <td className="px-4 py-3.5 text-end font-mono font-bold text-[#059669]">
+                        {formatCurrency(a.total_408_ttc)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {a.already_posted ? (
+                          <Badge variant="success">POSTED (408)</Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={postingAccruals}
+                            onClick={() => handlePostAccruals([a.po_id])}
+                          >
+                            Post 408
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {accruals.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-400 text-sm">
+                        Zero uninvoiced received deliveries — all received goods are fully matched in AP!
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

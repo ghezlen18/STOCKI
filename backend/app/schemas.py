@@ -966,3 +966,47 @@ class BatchRecallResponse(BaseModel):
     impacted_customers: list[GenealogyImpactedCustomer] = []
     blocking_zone_code: str
 
+
+# ---------------------------------------------------------------------------
+# Trained Scikit-Learn ML Model Registry & Algerian SCF 408 Accruals
+# ---------------------------------------------------------------------------
+
+class MLModelInfoRead(BaseModel):
+    key: str
+    name: str
+    algorithm: str
+    artifact_file: str
+    dataset_profile: str
+    features: list[str] = []
+    metrics: dict[str, Any] = {}
+    status: str
+
+
+class MLRegistryStatusRead(BaseModel):
+    trained_at: str
+    framework: str
+    models: list[MLModelInfoRead] = []
+
+
+class DraftAccrualRead(BaseModel):
+    po_id: int
+    po_number: str
+    supplier_name: str
+    received_ht: float
+    invoiced_ht: float
+    accrual_ht: float
+    tva_44586: float
+    total_408_ttc: float
+    scf_expense_account: str
+    already_posted: bool
+
+
+class PostAccrualsRequest(BaseModel):
+    po_ids: Optional[list[int]] = None  # Omit to post all pending draft accruals
+
+
+class PostAccrualsResponse(BaseModel):
+    posted_count: int
+    posted_refs: list[str] = []
+    total_accrued_ttc: float = 0.0
+

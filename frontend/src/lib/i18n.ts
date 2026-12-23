@@ -407,6 +407,10 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     colImpactedAr: "5. Impacted Customers (AR)",
     executeRecallBtn: "Execute 1-Click GMP Recall → Blocking Zone",
     recallReasonLabel: "GMP Recall / Quarantine Justification",
+    aiTabMl: "Trained ML Models & Metrics",
+    retrainMlBtn: "Retrain Scikit-Learn Models",
+    finTabAccruals: "Month-End Accruals (SCF 408)",
+    postAccrualsBtn: "Post Draft Accruals → SCF Journal",
   },
 
   fr: {
@@ -809,6 +813,10 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     colImpactedAr: "5. Clients Impactés (AR)",
     executeRecallBtn: "Lancer Rappel BPF en 1 Clic → Zone Quarantaine",
     recallReasonLabel: "Motif du Rappel BPF / Mise en Quarantaine",
+    aiTabMl: "Modèles ML & Métriques",
+    retrainMlBtn: "Ré-entraîner les Modèles ML",
+    finTabAccruals: "Clôture FNP (SCF 408)",
+    postAccrualsBtn: "Passer Provisions FNP → Journal SCF",
   },
 
   ar: {
@@ -1211,6 +1219,10 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     colImpactedAr: "5. الزبائن المتأثرون (AR)",
     executeRecallBtn: "سحب فوري لكل الدفعات المشتقة ← منطقة الحجر",
     recallReasonLabel: "سبب السحب الاحترازي GMP",
+    aiTabMl: "نماذج ML ومؤشرات الدقة",
+    retrainMlBtn: "إعادة تدريب نماذج Scikit-Learn",
+    finTabAccruals: "مخصصات نهاية الشهر (SCF 408)",
+    postAccrualsBtn: "ترحيل قيود 408 ← اليومية المحاسبية",
   },
 };
 

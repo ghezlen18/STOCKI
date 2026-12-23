@@ -12,6 +12,7 @@ import {
   Customer,
   CustomerInvoice,
   DashboardSummary,
+  DraftAccrual,
   ExtractedDocData,
   FEFOConsumeResponse,
   ForecastSummary,
@@ -19,6 +20,7 @@ import {
   JournalEntry,
   LoginResponse,
   LowStockAlert,
+  MLRegistryStatus,
   NavBadgeCounts,
   OCRConfig,
   OCRCorrection,
@@ -26,6 +28,7 @@ import {
   OCRDocument,
   OCRSelfTestResult,
   PaymentStatus,
+  PostAccrualsResponse,
   PurchaseOrder,
   QCWorkflowStage,
   QualitySpec,
@@ -355,8 +358,15 @@ export const api = {
     apiFetch<JournalEntry[]>(
       sourceType ? `/api/finance/journal?source_type=${sourceType}` : "/api/finance/journal"
     ),
+  getDraftAccruals: () => apiFetch<DraftAccrual[]>("/api/finance/accruals/preview"),
+  postDraftAccruals: (po_ids?: number[]) =>
+    apiFetch<PostAccrualsResponse>("/api/finance/accruals/post", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ po_ids: po_ids ?? null }),
+    }),
 
-  // AI Intelligence, Forecasting, What-If & Fraud Radar
+  // AI Intelligence, Forecasting, What-If, Fraud Radar & Trained ML Models
   getAiForecast: () => apiFetch<ForecastSummary>("/api/ai/forecast"),
   runWhatIfSimulation: (payload: WhatIfRequest) =>
     apiFetch<WhatIfResponse>("/api/ai/simulate", {
@@ -366,6 +376,11 @@ export const api = {
     }),
   getAiAnomalies: () => apiFetch<AnomalySummary>("/api/ai/anomalies"),
   listLearnedCorrections: () => apiFetch<OCRCorrection[]>("/api/ai/corrections"),
+  getMlStatus: () => apiFetch<MLRegistryStatus>("/api/ai/ml/status"),
+  retrainMlModels: () =>
+    apiFetch<MLRegistryStatus>("/api/ai/ml/retrain", {
+      method: "POST",
+    }),
 
   // Master Data & Configurable Rules
   listSuppliers: () => apiFetch<Supplier[]>("/api/master/suppliers"),

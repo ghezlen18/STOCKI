@@ -680,6 +680,53 @@ async def test_gmp_batch_genealogy_and_one_click_downstream_recall(client: Async
     assert len(audits) >= 1
 
 
+@pytest.mark.asyncio
+async def test_trained_sklearn_models_and_scf_408_accruals(client: AsyncClient):
+    fin_hdr = await _login(client, "finance@erp-holistic.io", "finance123")
+    admin_hdr = await _login(client, "admin@erp-holistic.io", "admin123")
+
+    # 1. Trained scikit-learn ML registry returns all 3 models with real held-out metrics
+    ml_res = await client.get("/api/ai/ml/status", headers=admin_hdr)
+    assert ml_res.status_code == 200
+    ml = ml_res.json()
+    assert ml["framework"] == "scikit-learn"
+    assert len(ml["models"]) == 3
+    by_key = {m["key"]: m for m in ml["models"]}
+    assert by_key["isolation_forest_anomaly"]["metrics"]["roc_auc"] > 0.85
+    assert by_key["isolation_forest_anomaly"]["metrics"]["f1_score"] > 0.70
+    assert by_key["gbr_demand_forecast"]["metrics"]["mape_pct"] < 15.0
+    assert by_key["rf_ar_payment_delay"]["metrics"]["mae_days"] < 5.0
+
+    # 2. Live retrain persists fresh .joblib artifacts & logs audit event
+    retrain_res = await client.post("/api/ai/ml/retrain", headers=admin_hdr)
+    assert retrain_res.status_code == 200
+    assert len(retrain_res.json()["models"]) == 3
+
+    # 3. Algerian SCF 408 Month-End Draft Accruals (Factures Non Parvenues / GRNI)
+    prev_res = await client.get("/api/finance/accruals/preview", headers=fin_hdr)
+    assert prev_res.status_code == 200
+    drafts = prev_res.json()
+    assert len(drafts) >= 1
+    po3_draft = next(d for d in drafts if d["po_number"] == "PO-2026-003")
+    assert po3_draft["accrual_ht"] == 930000.0
+    assert po3_draft["tva_44586"] == 176700.0
+    assert po3_draft["total_408_ttc"] == 1106700.0
+    assert po3_draft["already_posted"] is False
+
+    # Post SCF 408 accruals -> verify balanced journal & idempotency
+    post_res = await client.post("/api/finance/accruals/post", json={}, headers=fin_hdr)
+    assert post_res.status_code == 200
+    assert post_res.json()["posted_count"] >= 1
+    assert post_res.json()["total_accrued_ttc"] >= 1106700.0
+
+    journal = (await client.get("/api/finance/journal", headers=fin_hdr)).json()
+    assert any(j["entry_ref"] == "JE-FNP-408-PO-2026-003" and j["scf_account"].startswith("408") for j in journal)
+    tot_debit = round(sum(j["debit_amount"] for j in journal), 2)
+    tot_credit = round(sum(j["credit_amount"] for j in journal), 2)
+    assert abs(tot_debit - tot_credit) < 0.05
+
+
+
 
 
 

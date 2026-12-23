@@ -42,9 +42,16 @@ from app.schemas import (
     CashFlowBucket,
     CreditLimitAlert,
     DemandForecastItem,
+    DraftAccrualRead,
     ForecastSummary,
+    PostAccrualsResponse,
     WhatIfRequest,
     WhatIfResponse,
+)
+from app.services.ml_models import (
+    predict_customer_delay_days,
+    predict_next_month_demand,
+    score_invoice_anomaly,
 )
 
 
@@ -321,9 +328,12 @@ async def compute_forecast(
         nonzero = arr[arr > 0]
 
         if len(nonzero) >= 2:
-            # Weighted moving average (recent months weighted higher) + linear trend/seasonality index
+            # Weighted moving average + live GradientBoostingRegressor ML forecast
             weights = np.linspace(1.0, 2.5, len(nonzero))
             weighted_monthly = float(np.average(nonzero, weights=weights))
+            ml_pred = predict_next_month_demand(series, now.month)
+            if ml_pred is not None:
+                weighted_monthly = round(0.65 * ml_pred + 0.35 * weighted_monthly, 2)
             mean_monthly = float(np.mean(nonzero))
             seasonal_idx = round(weighted_monthly / mean_monthly, 2) if mean_monthly > 0 else 1.0
             std_daily = float(np.std(nonzero) / 30.0)
@@ -416,8 +426,26 @@ async def compute_forecast(
         if d_item.suggested_order_qty > 0:
             buckets_data[1]["outflow"] += d_item.estimated_order_cost * 1.19  # incl 19% TVA
 
+    # Pre-compute open AR per customer for RandomForest late-payment prediction
+    open_ar_by_cust: dict[int, float] = {}
     for ar in ar_invs:
-        delay = (ar.customer.avg_payment_delay_days if ar.customer else 0) + customer_delay_days
+        open_ar_by_cust[ar.customer_id] = open_ar_by_cust.get(ar.customer_id, 0.0) + ar.total_amount
+
+    for ar in ar_invs:
+        cust = ar.customer
+        util_pct = (
+            (open_ar_by_cust.get(ar.customer_id, 0.0) / cust.credit_limit * 100.0)
+            if (cust and cust.credit_limit > 0)
+            else 50.0
+        )
+        ml_delay = predict_customer_delay_days(
+            invoice_amount=ar.total_amount,
+            credit_utilization_pct=util_pct,
+            payment_terms_days=cust.payment_terms_days if cust else 30,
+            prior_avg_delay=cust.avg_payment_delay_days if cust else 0,
+            month=today.month,
+        )
+        delay = ml_delay + customer_delay_days
         expected_pay_date = ar.due_date + timedelta(days=delay)
         delta = max(0, (expected_pay_date - today).days)
         if delta <= 90:
@@ -529,10 +557,39 @@ async def detect_anomalies(db: AsyncSession) -> AnomalySummary:
 
     for inv in invoices:
         po = inv.purchase_order
+        var_pct = (
+            abs(inv.subtotal_amount - po.total_amount) / po.total_amount * 100.0
+            if (po and po.total_amount > 0)
+            else 0.0
+        )
+        # Live scikit-learn IsolationForest scoring on every AP invoice
+        is_ml_outlier, ml_score = score_invoice_anomaly(
+            subtotal_amount=inv.subtotal_amount,
+            tax_amount=inv.tax_amount,
+            variance_pct=var_pct,
+            posting_hour=inv.created_at.hour if inv.created_at else 11,
+            is_weekend=(inv.created_at.weekday() >= 5) if inv.created_at else False,
+            line_count=len(po.items) if (po and po.items) else 1,
+        )
+        if is_ml_outlier and inv.match_status != InvoiceMatchStatus.DISCREPANCY:
+            anomalies.append(
+                AnomalyFlag(
+                    id=f"ML-ISO-{inv.id}",
+                    category="ML_ISOLATION_FOREST",
+                    severity="HIGH" if ml_score >= 75 else "MEDIUM",
+                    risk_score=ml_score,
+                    entity_type="SupplierInvoice",
+                    entity_ref=inv.invoice_number,
+                    title=f"IsolationForest ML Outlier Detected on {inv.invoice_number}",
+                    explanation=f"Trained scikit-learn IsolationForest flagged unusual invoice profile (amount {inv.total_amount:,.2f} DA, TVA ratio {(inv.tax_amount / inv.subtotal_amount * 100.0 if inv.subtotal_amount else 0):.1f}%, variance {var_pct:.1f}%).",
+                    recommended_action="Audit invoice line items and posting metadata in /finance before release.",
+                    amount_impact=inv.total_amount,
+                )
+            )
         if inv.match_status == InvoiceMatchStatus.DISCREPANCY:
             diff = round(inv.subtotal_amount - (po.total_amount if po else inv.subtotal_amount), 2)
             z = abs((inv.total_amount - mean_tot) / std_tot) if std_tot > 0 else 0.0
-            score = min(98, int(72 + min(20, z * 8)))
+            score = min(99, max(ml_score, int(72 + min(20, z * 8))))
             anomalies.append(
                 AnomalyFlag(
                     id=f"INV-DISC-{inv.id}",
@@ -670,5 +727,141 @@ async def detect_anomalies(db: AsyncSession) -> AnomalySummary:
         medium_risk_count=med_c,
         low_risk_count=low_c,
         anomalies=anomalies,
-        model_notes="Continuous hybrid engine combining statistical Z-score price outlier scoring, Segregation of Duties (SoD) audit checks, Split-PO heuristics, COA quality drift, and AR credit utilization.",
+        model_notes="Live scikit-learn ML ensemble (IsolationForest + GradientBoostingRegressor + RandomForestRegressor) combined with Segregation of Duties (SoD), Split-PO heuristics, COA quality drift, and AR credit utilization.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# 5. Algerian SCF 408 (Factures Non Parvenues / GRNI) Month-End Draft Accruals
+# ---------------------------------------------------------------------------
+
+async def preview_scf_408_accruals(db: AsyncSession) -> list[DraftAccrualRead]:
+    """
+    Identify received goods on Purchase Orders that do not yet have a MATCHED supplier invoice
+    (GRNI / Factures Non Parvenues) and compute balanced Algerian SCF 408 draft accrual entries.
+    """
+    pos = (
+        await db.execute(
+            select(PurchaseOrder)
+            .options(
+                selectinload(PurchaseOrder.supplier),
+                selectinload(PurchaseOrder.items).selectinload(POItem.item),
+                selectinload(PurchaseOrder.invoices),
+            )
+            .order_by(desc(PurchaseOrder.order_date))
+        )
+    ).scalars().all()
+
+    posted_refs = set(
+        (
+            await db.execute(
+                select(JournalEntry.entry_ref).where(JournalEntry.source_type == "ACCRUAL_408")
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    drafts: list[DraftAccrualRead] = []
+    for po in pos:
+        received_ht = round(sum(pi.received_quantity * pi.unit_price for pi in po.items), 2)
+        if received_ht <= 0:
+            continue
+        matched_invoiced_ht = round(
+            sum(
+                inv.subtotal_amount
+                for inv in (po.invoices or [])
+                if inv.match_status == InvoiceMatchStatus.MATCHED
+            ),
+            2,
+        )
+        accrual_ht = round(max(0.0, received_ht - matched_invoiced_ht), 2)
+        if accrual_ht < 1.0:
+            continue
+
+        tva = round(accrual_ht * 0.19, 2)
+        ttc = round(accrual_ht + tva, 2)
+        primary_cat = (
+            po.items[0].item.category if (po.items and po.items[0].item) else ItemCategory.RAW_MATERIAL
+        )
+        _, scf_label = SCF_EXPENSE_MAP.get(primary_cat, ("601", "601 — Achats de matières premières"))
+        ref = f"JE-FNP-408-{po.po_number}"
+
+        drafts.append(
+            DraftAccrualRead(
+                po_id=po.id,
+                po_number=po.po_number,
+                supplier_name=po.supplier.name if po.supplier else "Fournisseur",
+                received_ht=received_ht,
+                invoiced_ht=matched_invoiced_ht,
+                accrual_ht=accrual_ht,
+                tva_44586=tva,
+                total_408_ttc=ttc,
+                scf_expense_account=scf_label,
+                already_posted=(ref in posted_refs),
+            )
+        )
+    return drafts
+
+
+async def post_scf_408_accruals(
+    db: AsyncSession,
+    po_ids: Optional[list[int]] = None,
+) -> PostAccrualsResponse:
+    """Post balanced Algerian SCF 408 (Factures Non Parvenues) journal rows for pending uninvoiced receipts."""
+    drafts = await preview_scf_408_accruals(db)
+    target_set = set(po_ids) if po_ids else None
+    today = date.today()
+    posted_refs: list[str] = []
+    total_ttc = 0.0
+
+    for d in drafts:
+        if d.already_posted:
+            continue
+        if target_set is not None and d.po_id not in target_set:
+            continue
+        ref = f"JE-FNP-408-{d.po_number}"
+        rows = [
+            JournalEntry(
+                entry_ref=ref,
+                entry_date=today,
+                source_type="ACCRUAL_408",
+                source_id=d.po_id,
+                scf_account=d.scf_expense_account,
+                description=f"Provision FNP (marchandise reçue sans facture) — {d.po_number}",
+                debit_amount=d.accrual_ht,
+                credit_amount=0.0,
+            ),
+            JournalEntry(
+                entry_ref=ref,
+                entry_date=today,
+                source_type="ACCRUAL_408",
+                source_id=d.po_id,
+                scf_account="44586 — TVA sur factures non parvenues (19%)",
+                description=f"TVA FNP 19% — {d.po_number}",
+                debit_amount=d.tva_44586,
+                credit_amount=0.0,
+            ),
+            JournalEntry(
+                entry_ref=ref,
+                entry_date=today,
+                source_type="ACCRUAL_408",
+                source_id=d.po_id,
+                scf_account="408 — Fournisseurs, factures non parvenues",
+                description=f"{d.supplier_name} — Clôture FNP {d.po_number}",
+                debit_amount=0.0,
+                credit_amount=d.total_408_ttc,
+            ),
+        ]
+        db.add_all(rows)
+        posted_refs.append(ref)
+        total_ttc = round(total_ttc + d.total_408_ttc, 2)
+
+    if posted_refs:
+        await db.flush()
+
+    return PostAccrualsResponse(
+        posted_count=len(posted_refs),
+        posted_refs=posted_refs,
+        total_accrued_ttc=total_ttc,
     )

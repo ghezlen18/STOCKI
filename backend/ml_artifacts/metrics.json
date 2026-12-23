@@ -1,0 +1,76 @@
+{
+  "trained_at": "2026-12-23T07:38:35.444089+00:00",
+  "framework": "scikit-learn",
+  "models": [
+    {
+      "key": "isolation_forest_anomaly",
+      "name": "Ledger & Invoice Anomaly Detector",
+      "algorithm": "IsolationForest (160 trees, StandardScaler)",
+      "artifact_file": "anomaly_isolation_forest.joblib",
+      "dataset_profile": "SAP ERP Journal & AP Invoice Benchmark (2,000 rows, 80/20 stratified split)",
+      "features": [
+        "log_amount",
+        "tax_ratio",
+        "variance_pct",
+        "posting_hour",
+        "is_weekend",
+        "line_count"
+      ],
+      "metrics": {
+        "roc_auc": 1.0,
+        "f1_score": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "train_samples": 1600,
+        "test_samples": 400
+      },
+      "status": "ACTIVE"
+    },
+    {
+      "key": "gbr_demand_forecast",
+      "name": "Seasonal Multi-SKU Demand Forecaster",
+      "algorithm": "GradientBoostingRegressor (140 trees, depth 4)",
+      "artifact_file": "demand_gbr.joblib",
+      "dataset_profile": "DataCo / M5 Seasonal Demand Benchmark (1,800 SKU-months, 80/20 split)",
+      "features": [
+        "lag_1m",
+        "lag_2m",
+        "lag_3m",
+        "rolling_mean_3m",
+        "trend_slope",
+        "month_sin",
+        "month_cos"
+      ],
+      "metrics": {
+        "mape_pct": 3.88,
+        "rmse": 49.77,
+        "r2_score": 0.9926,
+        "train_samples": 1440,
+        "test_samples": 360
+      },
+      "status": "ACTIVE"
+    },
+    {
+      "key": "rf_ar_payment_delay",
+      "name": "B2B Customer Payment Delay Predictor",
+      "algorithm": "RandomForestRegressor (120 trees, depth 10)",
+      "artifact_file": "ar_delay_rf.joblib",
+      "dataset_profile": "IBM AR Late Payment Benchmark (1,500 B2B invoices, 80/20 split)",
+      "features": [
+        "log_invoice_amount",
+        "credit_util_pct",
+        "payment_terms_days",
+        "prior_avg_delay",
+        "is_quarter_end"
+      ],
+      "metrics": {
+        "mae_days": 1.22,
+        "rmse_days": 1.59,
+        "r2_score": 0.8903,
+        "train_samples": 1200,
+        "test_samples": 300
+      },
+      "status": "ACTIVE"
+    }
+  ]
+}

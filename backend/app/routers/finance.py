@@ -24,12 +24,19 @@ from app.schemas import (
     CustomerInvoiceCreate,
     CustomerInvoiceRead,
     CustomerRead,
+    DraftAccrualRead,
     InvoicePaymentAction,
     JournalEntryRead,
+    PostAccrualsRequest,
+    PostAccrualsResponse,
     SupplierInvoiceRead,
 )
 from app.security import record_audit, require_permission
-from app.services.ai_intelligence import post_ar_journal_entries
+from app.services.ai_intelligence import (
+    post_ar_journal_entries,
+    post_scf_408_accruals,
+    preview_scf_408_accruals,
+)
 from app.services.custom_fields import validate_custom_attributes_write
 
 router = APIRouter(prefix="/api/finance", tags=["Finance, AP/AR & SCF Subledger"])
@@ -309,3 +316,38 @@ async def list_journal_entries(
         stmt = stmt.where(JournalEntry.source_type == source_type)
     res = await db.execute(stmt)
     return list(res.scalars().all())
+
+
+# ---------------------------------------------------------------------------
+# Month-End Draft Accruals — Algerian SCF 408 (Factures Non Parvenues / GRNI)
+# ---------------------------------------------------------------------------
+
+@router.get("/accruals/preview", response_model=list[DraftAccrualRead])
+async def get_draft_accruals_preview(
+    _user: User = Depends(require_permission("finance")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Preview uninvoiced received deliveries eligible for Algerian SCF 408 month-end accrual."""
+    return await preview_scf_408_accruals(db)
+
+
+@router.post("/accruals/post", response_model=PostAccrualsResponse)
+async def post_draft_accruals(
+    payload: PostAccrualsRequest,
+    current_user: User = Depends(require_permission("finance")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Post balanced Algerian SCF 408 (601/6026 + 44586 TVA FNP / 408 Fournisseurs FNP) journal entries."""
+    result = await post_scf_408_accruals(db, payload.po_ids)
+    if result.posted_count > 0:
+        await record_audit(
+            db,
+            user=current_user,
+            action="SCF_408_ACCRUAL_POST",
+            entity_type="JournalEntry",
+            entity_id=",".join(result.posted_refs),
+            summary=f"Posted {result.posted_count} Algerian SCF 408 month-end accrual(s) totaling {result.total_accrued_ttc:,.2f} DA",
+            details={"refs": result.posted_refs, "total_ttc": result.total_accrued_ttc},
+        )
+        await db.commit()
+    return result

@@ -577,6 +577,42 @@ export interface BatchRecallResponse {
   blocking_zone_code: string;
 }
 
+export interface MLModelInfo {
+  key: string;
+  name: string;
+  algorithm: string;
+  artifact_file: string;
+  dataset_profile: string;
+  features: string[];
+  metrics: Record<string, number>;
+  status: string;
+}
+
+export interface MLRegistryStatus {
+  trained_at: string;
+  framework: string;
+  models: MLModelInfo[];
+}
+
+export interface DraftAccrual {
+  po_id: number;
+  po_number: string;
+  supplier_name: string;
+  received_ht: number;
+  invoiced_ht: number;
+  accrual_ht: number;
+  tva_44586: number;
+  total_408_ttc: number;
+  scf_expense_account: string;
+  already_posted: boolean;
+}
+
+export interface PostAccrualsResponse {
+  posted_count: number;
+  posted_refs: string[];
+  total_accrued_ttc: number;
+}
+
 export interface Role {
   id: number;
   name: string;
