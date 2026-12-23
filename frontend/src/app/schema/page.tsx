@@ -507,10 +507,10 @@ export default function SchemaStudioPage() {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="text-start px-4 py-3">Order / Stage</th>
-                    <th className="text-start px-4 py-3">Category & Metrics</th>
+                    <th className="text-start px-4 py-3">{t("stageOrderCol")}</th>
+                    <th className="text-start px-4 py-3">{t("stageCatMetricsCol")}</th>
                     <th className="text-start px-4 py-3">{t("qcStageSignoffRoles")}</th>
-                    <th className="text-start px-4 py-3">Quarantine Policy</th>
+                    <th className="text-start px-4 py-3">{t("stageQuarPolicyCol")}</th>
                     <th className="text-end px-4 py-3">{t("actions")}</th>
                   </tr>
                 </thead>
@@ -549,7 +549,7 @@ export default function SchemaStudioPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         <Badge variant={st.auto_quarantine ? "warning" : "success"}>
-                          {st.auto_quarantine ? "AUTO-QUARANTINE" : "DIRECT TO MAIN"}
+                          {st.auto_quarantine ? t("stageAutoQuarBadge") : t("stageDirectMainBadge")}
                         </Badge>
                       </td>
                       <td className="px-4 py-3.5 text-end">
@@ -590,7 +590,7 @@ export default function SchemaStudioPage() {
                 )}
               >
                 <TableProperties className={cn("h-4 w-4", active ? "text-[#10B981]" : "text-slate-400")} />
-                {ent.label}
+                {t(`ent_${ent.key}`)}
                 <span
                   className={cn(
                     "rounded-full px-1.5 py-0.5 text-[10px] font-bold",

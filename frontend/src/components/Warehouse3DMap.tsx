@@ -15,6 +15,7 @@ import {
   Thermometer,
 } from "lucide-react";
 import { BinOccupancy, StorageRecommendation } from "@/lib/types";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import { Badge, Button } from "@/components/ui/primitives";
 
@@ -102,6 +103,7 @@ export function Warehouse3DMap({
   onApplyMove,
   busyId,
 }: Warehouse3DMapProps) {
+  const { t } = useLanguage();
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [selectedBinId, setSelectedBinId] = useState<number | null>(bins[0]?.bin_id ?? null);
   const [autoRotate, setAutoRotate] = useState(false);
@@ -532,9 +534,9 @@ export function Warehouse3DMap({
         <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0F2942] text-white px-4 py-2.5 text-xs">
           <div className="flex items-center gap-2 font-bold">
             <Box className="h-4 w-4 text-[#10B981]" />
-            <span>MRIGLA 3D Warehouse Digital Twin</span>
+            <span>{t("map3dTitle")}</span>
             <span className="hidden sm:inline text-slate-300 font-normal">
-              (Drag to orbit · Scroll to zoom · Click any rack)
+              {t("map3dHint")}
             </span>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -543,21 +545,21 @@ export function Warehouse3DMap({
               onClick={() => setCameraPreset("iso")}
               className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 font-semibold inline-flex items-center gap-1"
             >
-              <Compass className="h-3 w-3 text-[#10B981]" /> Isometric
+              <Compass className="h-3 w-3 text-[#10B981]" /> {t("camIso")}
             </button>
             <button
               type="button"
               onClick={() => setCameraPreset("top")}
               className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 font-semibold inline-flex items-center gap-1"
             >
-              <Eye className="h-3 w-3 text-[#10B981]" /> Top Plan
+              <Eye className="h-3 w-3 text-[#10B981]" /> {t("camTop")}
             </button>
             <button
               type="button"
               onClick={() => setCameraPreset("dock")}
               className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 font-semibold"
             >
-              Dock View
+              {t("camDock")}
             </button>
             <button
               type="button"
@@ -567,7 +569,7 @@ export function Warehouse3DMap({
                 autoRotate ? "bg-[#059669] text-white" : "bg-white/10 hover:bg-white/20"
               )}
             >
-              <RotateCw className="h-3 w-3" /> Spin
+              <RotateCw className="h-3 w-3" /> {t("camSpin")}
             </button>
             <button
               type="button"
@@ -589,19 +591,19 @@ export function Warehouse3DMap({
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white border-t border-slate-200 px-4 py-2 text-[11px] text-slate-600">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#059669]" /> Optimal (&lt;60%)
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#059669]" /> {t("legendOptimal")}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> High (60–85%)
+              <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> {t("legendHigh")}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" /> Cold Chain (2–8°C)
+              <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" /> {t("legendCold")}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-rose-600" /> Quarantine / Over-Cap
+              <span className="h-2.5 w-2.5 rounded-sm bg-rose-600" /> {t("legendQuar")}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> AI Move Path
+              <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> {t("legendAiPath")}
             </span>
           </div>
           <span className="font-mono text-slate-400">{bins.length} Active 3D Racks</span>
@@ -613,7 +615,7 @@ export function Warehouse3DMap({
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#059669]">
-              Selected 3D Storage Slot
+              {t("selectedSlotLabel")}
             </div>
             {selectedBin ? (
               <div className="flex items-center gap-1.5 mt-0.5">
@@ -696,11 +698,11 @@ export function Warehouse3DMap({
 
             <div className="space-y-2">
               <div className="text-xs font-bold uppercase text-slate-500">
-                Lots Inside {selectedBin.code} ({selectedBin.batches.length})
+                {t("lotsInsideLabel")} {selectedBin.code} ({selectedBin.batches.length})
               </div>
               {selectedBin.batches.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
-                  Empty slot — available for automated put-away
+                  {t("emptySlotMsg")}
                 </div>
               ) : (
                 selectedBin.batches.map((lot) => (
@@ -728,7 +730,7 @@ export function Warehouse3DMap({
 
             {selectedBinRecs.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-100">
-                <div className="text-xs font-bold uppercase text-[#059669]">Linked AI Optimization</div>
+                <div className="text-xs font-bold uppercase text-[#059669]">{t("linkedAiOptLabel")}</div>
                 {selectedBinRecs.map((rec) => (
                   <div key={rec.id} className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2 text-xs">
                     <div className="font-bold text-[#0F2942]">{rec.title}</div>

@@ -569,7 +569,7 @@ export default function AIInsightsPage() {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-y border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="text-start px-4 py-3">SKU / Item</th>
+                    <th className="text-start px-4 py-3">{t("aiSkuItemCol")}</th>
                     <th className="text-end px-4 py-3">{t("aiColStock")}</th>
                     <th className="text-end px-4 py-3">{t("aiColDaily")}</th>
                     <th className="text-end px-4 py-3">{t("aiColForecast")}</th>
@@ -701,8 +701,8 @@ export default function AIInsightsPage() {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-y border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="text-start px-4 py-3">Doc / Field</th>
-                    <th className="text-start px-4 py-3">Raw OCR → Learned Correction</th>
+                    <th className="text-start px-4 py-3">{t("aiDocFieldCol")}</th>
+                    <th className="text-start px-4 py-3">{t("aiRawToLearnedCol")}</th>
                     <th className="text-start px-4 py-3">{t("reviewedBy")}</th>
                     <th className="text-end px-4 py-3">{t("aiTimesApplied")}</th>
                   </tr>
@@ -799,7 +799,7 @@ export default function AIInsightsPage() {
                   <Cpu className="h-3.5 w-3.5" /> {mlStatus.framework.toUpperCase()} · PERSISTED .JOBLIB ARTIFACTS
                 </div>
                 <h2 className="text-lg font-extrabold">
-                  Live Production Machine Learning Ensemble ({mlStatus.models.length} Active Models)
+                  {t("mlBannerTitle")} ({mlStatus.models.length})
                 </h2>
                 <p className="text-xs text-slate-300">
                   Evaluated on held-out 80/20 test splits · Last trained:{" "}
@@ -850,7 +850,7 @@ export default function AIInsightsPage() {
                   </div>
 
                   <div className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-200">
-                    <div className="font-semibold text-slate-800 mb-0.5">Benchmark Dataset</div>
+                    <div className="font-semibold text-slate-800 mb-0.5">{t("mlBenchmarkLabel")}</div>
                     <div>{m.dataset_profile}</div>
                     {m.metrics.train_samples && (
                       <div className="font-mono text-[11px] text-slate-500 mt-1">
@@ -860,7 +860,7 @@ export default function AIInsightsPage() {
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Input Features</div>
+                    <div className="text-[10px] font-bold uppercase text-slate-500 mb-1.5">{t("mlFeaturesLabel")}</div>
                     <div className="flex flex-wrap gap-1">
                       {m.features.map((feat) => (
                         <span

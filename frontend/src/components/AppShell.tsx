@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Layers,
   LogOut,
+  Menu,
   Package,
   Receipt,
   ShieldAlert,
@@ -19,6 +20,7 @@ import {
   TableProperties,
   Users,
   WifiOff,
+  X,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { NavBadgeCounts } from "@/lib/types";
@@ -55,8 +57,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     invoices_pending: 0,
   });
   const [offline, setOffline] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isLoginPage = pathname === "/login";
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -218,6 +225,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile / Tablet Top Bar */}
       <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 backdrop-blur px-3 py-2.5">
         <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F2942] hover:bg-[#EEF3F8] shrink-0"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
           <MriglaLogo size={32} />
           <div className="min-w-0">
             <div className="font-bold text-[#0F2942] text-xs leading-none truncate">
@@ -244,6 +259,103 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
         </div>
       </header>
+
+      {/* Mobile / Tablet Slide-Over Navigation Drawer (< 1024px) */}
+      {drawerOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-[#0F2942]/45 backdrop-blur-[1px]"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl border-e border-slate-200 h-full">
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <MriglaLogo size={34} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-[#0F2942] text-sm truncate">
+                      {t("appName").replace(/\s*ERP$/i, "")}
+                    </span>
+                    <span className="inline-flex items-center rounded-full bg-[#059669] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                      ERP
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-500 truncate">{t("appSubtitle")}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+              {allowedNav.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href || pathname.startsWith(item.href + "/");
+                const badgeCount =
+                  item.href === "/ocr-review"
+                    ? badges.ocr_needs_review
+                    : item.href === "/inventory"
+                    ? badges.blocked_batches + badges.low_stock_items
+                    : item.href === "/finance"
+                    ? badges.invoices_pending
+                    : 0;
+                const badgeDanger = item.href === "/inventory" && badges.blocked_batches > 0;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setDrawerOpen(false)}
+                    className={cn(
+                      "flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-[#0F2942] text-white shadow-sm"
+                        : "text-slate-600 hover:bg-[#EEF3F8] hover:text-[#0F2942]"
+                    )}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-[#10B981]" : "text-slate-400")} />
+                      <span className="truncate">{t(item.labelKey)}</span>
+                    </span>
+                    {badgeCount > 0 && (
+                      <span
+                        className={cn(
+                          "inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
+                          badgeDanger
+                            ? "bg-rose-600 text-white"
+                            : "bg-amber-100 text-amber-800 border border-amber-300"
+                        )}
+                      >
+                        {badgeCount}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="p-4 border-t border-slate-200 space-y-2.5">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div className="text-xs font-bold text-slate-900 truncate">{user.full_name}</div>
+                <div className="text-[11px] text-slate-500 truncate">{user.department}</div>
+                <div className="mt-1.5">
+                  <Badge variant={user.role?.name === "ADMIN" || user.role?.name === "DEPARTMENT_HEAD" ? "info" : "neutral"}>
+                    {user.role?.name || "USER"}
+                  </Badge>
+                </div>
+              </div>
+              <Button variant="outline" size="sm" className="w-full" onClick={handleLogout}>
+                <LogOut className="h-3.5 w-3.5" /> {t("switchDept")}
+              </Button>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Main Content (RTL-safe logical padding: lg:ps-64) */}
       <main className="flex-1 lg:ps-64 pb-20 lg:pb-8">

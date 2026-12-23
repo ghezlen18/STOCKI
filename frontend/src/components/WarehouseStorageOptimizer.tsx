@@ -130,7 +130,7 @@ export function WarehouseStorageOptimizer({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="border-t-4 border-t-[#0F2942]">
             <CardContent className="p-4">
-              <div className="text-xs font-semibold uppercase text-slate-500">Total Physical Bins</div>
+              <div className="text-xs font-semibold uppercase text-slate-500">{t("kpiTotalBins")}</div>
               <div className="mt-1 text-2xl font-extrabold font-mono text-[#0F2942]">{data.total_bins}</div>
               <div className="text-[11px] text-slate-500">
                 ABC SKUs: A={data.abc_breakdown.A || 0} · B={data.abc_breakdown.B || 0} · C={data.abc_breakdown.C || 0}
@@ -140,7 +140,7 @@ export function WarehouseStorageOptimizer({
 
           <Card className="border-t-4 border-t-[#059669]">
             <CardContent className="p-4">
-              <div className="text-xs font-semibold uppercase text-slate-500">Avg Space Fill</div>
+              <div className="text-xs font-semibold uppercase text-slate-500">{t("kpiAvgFill")}</div>
               <div className="mt-1 text-2xl font-extrabold font-mono text-[#059669]">{data.avg_fill_pct}%</div>
               <div className="text-[11px] text-slate-500">Across active racks & chambers</div>
             </CardContent>
@@ -148,7 +148,7 @@ export function WarehouseStorageOptimizer({
 
           <Card className="border-t-4 border-t-amber-500">
             <CardContent className="p-4">
-              <div className="text-xs font-semibold uppercase text-slate-500">Smart Actions</div>
+              <div className="text-xs font-semibold uppercase text-slate-500">{t("kpiSmartActions")}</div>
               <div className="mt-1 text-2xl font-extrabold font-mono text-amber-600">
                 {data.recommendations_count}
               </div>
@@ -158,7 +158,7 @@ export function WarehouseStorageOptimizer({
 
           <Card className="border-t-4 border-t-rose-500">
             <CardContent className="p-4">
-              <div className="text-xs font-semibold uppercase text-slate-500">Over-Capacity Bins</div>
+              <div className="text-xs font-semibold uppercase text-slate-500">{t("kpiOverCap")}</div>
               <div className="mt-1 text-2xl font-extrabold font-mono text-rose-600">
                 {data.overcrowded_bins}
               </div>
@@ -175,11 +175,9 @@ export function WarehouseStorageOptimizer({
             <div>
               <CardTitle className="flex items-center gap-2 text-[#0F2942]">
                 <Sparkles className="h-5 w-5 text-[#059669]" />
-                ABC Velocity, Condition & FEFO Storage Recommendations
+                {t("recsTitle")}
               </CardTitle>
-              <CardDescription>
-                One-click optimization moves execute transfers and update bin occupancy + Audit Trail automatically.
-              </CardDescription>
+              <CardDescription>{t("recsSubtitle")}</CardDescription>
             </div>
             <div className="flex gap-2">
               <Button size="sm" onClick={() => setShowAddBin((v) => !v)}>
@@ -263,7 +261,7 @@ export function WarehouseStorageOptimizer({
 
             {data.recommendations.length === 0 ? (
               <div className="rounded-xl bg-emerald-50/50 border border-emerald-200 p-6 text-center text-sm font-medium text-emerald-900">
-                All warehouse bins are optimally slotted — zero misplaced or overcrowded lots!
+                {t("allBinsOptimalMsg")}
               </div>
             ) : (
               data.recommendations.map((rec) => (
@@ -308,12 +306,10 @@ export function WarehouseStorageOptimizer({
             <div>
               <CardTitle className="flex items-center gap-2 text-[#0F2942]">
                 <Boxes className="h-5 w-5 text-[#059669]" />
-                {mapMode === "3d"
-                  ? "Interactive 3D Warehouse Digital Twin"
-                  : "2D Warehouse Floor Map & Live Bin Fill Heatmap"}
+                {mapMode === "3d" ? t("map3dTitle") : t("map2dTitle")}
               </CardTitle>
               <CardDescription>
-                Real-time slot occupancy, dock distance score (1 = dock bay → 10 = deep rack), Cold-Chain chambers, Quarantine cage, and animated AI slotting paths.
+                {t("recsSubtitle")}
               </CardDescription>
             </div>
             <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1 border border-slate-200 shrink-0">
@@ -327,7 +323,7 @@ export function WarehouseStorageOptimizer({
                     : "text-slate-600 hover:text-[#0F2942]"
                 )}
               >
-                <Box className={cn("h-3.5 w-3.5", mapMode === "3d" && "text-[#10B981]")} /> 3D Map
+                <Box className={cn("h-3.5 w-3.5", mapMode === "3d" && "text-[#10B981]")} /> {t("map3dBtn")}
               </button>
               <button
                 type="button"
@@ -339,7 +335,7 @@ export function WarehouseStorageOptimizer({
                     : "text-slate-600 hover:text-[#0F2942]"
                 )}
               >
-                <LayoutGrid className={cn("h-3.5 w-3.5", mapMode === "2d" && "text-[#10B981]")} /> 2D Grid
+                <LayoutGrid className={cn("h-3.5 w-3.5", mapMode === "2d" && "text-[#10B981]")} /> {t("map2dBtn")}
               </button>
             </div>
           </CardHeader>
