@@ -12,6 +12,7 @@ import {
   Factory,
   Flame,
   FlaskConical,
+  GitBranch,
   MapPin,
   Package,
   PackageMinus,
@@ -36,6 +37,7 @@ import {
   WarehouseType,
 } from "@/lib/types";
 import { CustomAttributeBadges, CustomAttributesForm } from "@/components/CustomAttributes";
+import { BatchGenealogyModal } from "@/components/BatchGenealogyModal";
 import { WarehouseStorageOptimizer } from "@/components/WarehouseStorageOptimizer";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -76,6 +78,7 @@ function InventoryContent() {
   const [inspectBusy, setInspectBusy] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [selectedBatch, setSelectedBatch] = useState<StockBatch | null>(null);
+  const [traceBatchId, setTraceBatchId] = useState<number | null>(null);
 
   // FEFO Outbound Consumption modal state
   const [showConsume, setShowConsume] = useState(false);
@@ -514,6 +517,15 @@ function InventoryContent() {
         </Card>
       )}
 
+      {/* 1-Click GMP Batch Genealogy & Recall Modal Card */}
+      {traceBatchId !== null && (
+        <BatchGenealogyModal
+          batchId={traceBatchId}
+          onClose={() => setTraceBatchId(null)}
+          onRecalled={() => load(tab)}
+        />
+      )}
+
       {/* FEFO Production Picking Card */}
       {showConsume && (
         <Card className="border-blue-300 bg-blue-50/30">
@@ -803,6 +815,13 @@ function InventoryContent() {
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
                           <Button
                             size="sm"
+                            variant="outline"
+                            onClick={() => setTraceBatchId(b.id)}
+                          >
+                            <GitBranch className="h-3.5 w-3.5 text-[#059669]" /> {t("traceRecallBtn")}
+                          </Button>
+                          <Button
+                            size="sm"
                             variant="default"
                             disabled={busyId === b.id}
                             onClick={() => openLabInspect(b)}
@@ -835,7 +854,14 @@ function InventoryContent() {
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1 flex-wrap">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setTraceBatchId(b.id)}
+                          >
+                            <GitBranch className="h-3.5 w-3.5 text-[#059669]" /> {t("traceRecallBtn")}
+                          </Button>
                           {isConforming && (
                             <Button
                               size="sm"

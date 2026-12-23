@@ -628,6 +628,59 @@ async def test_custom_qc_stages_and_warehouse_storage_optimizer(client: AsyncCli
     assert move_res.json()["bin"]["id"] == movable["recommended_bin_id"]
 
 
+@pytest.mark.asyncio
+async def test_gmp_batch_genealogy_and_one_click_downstream_recall(client: AsyncClient):
+    qa_hdr = await _login(client, "qa@erp-holistic.io", "qa123")
+    proc_hdr = await _login(client, "dock@erp-holistic.io", "dock123")
+    admin_hdr = await _login(client, "admin@erp-holistic.io", "admin123")
+
+    batches = (await client.get("/api/inventory/batches", headers=qa_hdr)).json()
+    cocoa = next(b for b in batches if b["lot_number"] == "LOT-COCOA-2601")
+
+    # 1. Inspect full 5-stage genealogy tree from raw material LOT-COCOA-2601
+    gen_res = await client.get(f"/api/inventory/batches/{cocoa['id']}/genealogy", headers=qa_hdr)
+    assert gen_res.status_code == 200
+    gen = gen_res.json()
+    assert any(po["po_number"] == "PO-2026-001" for po in gen["origin_pos"])
+    down_lots = [n["lot_number"] for n in gen["downstream_batches"]]
+    assert "LOT-SF-2601" in down_lots
+    assert "LOT-FG-2601" in down_lots
+    assert any(c["invoice_number"] == "AR-2026-1001" for c in gen["impacted_customers"])
+    assert gen["recallable_batch_count"] == 3
+
+    # 2. Procurement CANNOT execute a GMP recall (403 Forbidden)
+    deny = await client.post(
+        f"/api/inventory/batches/{cocoa['id']}/recall",
+        json={"reason": "Unauthorized recall attempt"},
+        headers=proc_hdr,
+    )
+    assert deny.status_code == 403
+
+    # 3. Quality Lab executes 1-Click GMP Recall -> ALL 3 lots lock into BLOCKING_ZONE!
+    rec_res = await client.post(
+        f"/api/inventory/batches/{cocoa['id']}/recall",
+        json={"reason": "Microbiological stability alert on raw cocoa lot"},
+        headers=qa_hdr,
+    )
+    assert rec_res.status_code == 200
+    rec = rec_res.json()
+    assert rec["recalled_count"] == 3
+    assert set(rec["recalled_lot_numbers"]) == {"LOT-COCOA-2601", "LOT-SF-2601", "LOT-FG-2601"}
+    assert any(c["invoice_number"] == "AR-2026-1001" for c in rec["impacted_customers"])
+
+    # Verify all 3 lots are now BLOCKED in BLOCKING_ZONE
+    after_batches = (await client.get("/api/inventory/batches", headers=qa_hdr)).json()
+    for lot_num in ("LOT-COCOA-2601", "LOT-SF-2601", "LOT-FG-2601"):
+        b = next(x for x in after_batches if x["lot_number"] == lot_num)
+        assert b["conformity_status"] == "BLOCKED"
+        assert b["warehouse"]["warehouse_type"] == "BLOCKING_ZONE"
+
+    # Verify immutable AuditLog recorded GMP_BATCH_RECALL
+    audits = (await client.get("/api/audit/logs?action=GMP_BATCH_RECALL", headers=admin_hdr)).json()
+    assert len(audits) >= 1
+
+
+
 
 
 

@@ -3,6 +3,8 @@ import {
   AnomalySummary,
   AuditLog,
   AuthUser,
+  BatchGenealogy,
+  BatchRecallResponse,
   CompanyProfile,
   CustomFieldDefinition,
   CustomFieldEntity,
@@ -294,6 +296,14 @@ export const api = {
     payload: { measurements: Record<string, number>; notes?: string; force_release?: boolean }
   ) =>
     apiFetch<StockBatch>(`/api/inventory/batches/${batchId}/inspect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getBatchGenealogy: (batchId: number) =>
+    apiFetch<BatchGenealogy>(`/api/inventory/batches/${batchId}/genealogy`),
+  executeBatchRecall: (batchId: number, payload: { reason: string; include_current?: boolean }) =>
+    apiFetch<BatchRecallResponse>(`/api/inventory/batches/${batchId}/recall`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

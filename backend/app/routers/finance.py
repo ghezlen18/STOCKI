@@ -70,6 +70,7 @@ def _serialize_ar(ar: CustomerInvoice) -> CustomerInvoiceRead:
         total_amount=ar.total_amount,
         payment_status=ar.payment_status,
         scf_account_code=ar.scf_account_code or "700",
+        shipped_batch_ids=list(ar.shipped_batch_ids or []),
         notes=ar.notes,
         created_at=ar.created_at,
     )
@@ -223,6 +224,7 @@ async def create_receivable(
         total_amount=total,
         payment_status=PaymentStatus.PENDING,
         scf_account_code="700",
+        shipped_batch_ids=payload.shipped_batch_ids,
         notes=payload.notes,
     )
     db.add(ar)

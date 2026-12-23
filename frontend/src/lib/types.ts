@@ -519,6 +519,64 @@ export interface StorageOptimizationSummary {
   recommendations: StorageRecommendation[];
 }
 
+export interface GenealogyNode {
+  batch_id: number;
+  lot_number: string;
+  item_sku: string;
+  item_name: string;
+  item_category: string;
+  qc_stage_code: string;
+  quantity: number;
+  unit_of_measure: string;
+  estimated_value: number;
+  warehouse_code: string;
+  warehouse_type: string;
+  bin_code?: string | null;
+  conformity_status: string;
+  expiry_date: string;
+  parent_batch_ids: number[];
+  depth: number;
+}
+
+export interface GenealogyOriginPO {
+  po_id: number;
+  po_number: string;
+  supplier_name: string;
+  order_date: string;
+  linked_lot_number: string;
+}
+
+export interface GenealogyImpactedCustomer {
+  invoice_id: number;
+  invoice_number: string;
+  customer_id: number;
+  customer_name: string;
+  customer_email?: string | null;
+  total_amount: number;
+  invoice_date: string;
+  linked_lot_numbers: string[];
+}
+
+export interface BatchGenealogy {
+  focal_batch: GenealogyNode;
+  origin_pos: GenealogyOriginPO[];
+  upstream_batches: GenealogyNode[];
+  downstream_batches: GenealogyNode[];
+  impacted_customers: GenealogyImpactedCustomer[];
+  recallable_batch_count: number;
+  total_exposure_value: number;
+}
+
+export interface BatchRecallResponse {
+  root_lot_number: string;
+  reason: string;
+  recalled_count: number;
+  recalled_lot_numbers: string[];
+  total_quarantined_value: number;
+  impacted_customers: GenealogyImpactedCustomer[];
+  blocking_zone_code: string;
+}
+
 export interface Role {
   id: number;
   name: string;

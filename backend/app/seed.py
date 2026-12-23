@@ -877,6 +877,37 @@ async def seed_database(db: AsyncSession) -> None:
     db.add_all([batch_cocoa, batch_citrus_fefo, batch_foil_buf, batch_blocked])
     await db.flush()
 
+    # 8b. Multi-Stage GMP Genealogy Chain: Raw (LOT-COCOA-2601) -> Semi-Finished (LOT-SF-2601) -> Final Product (LOT-FG-2601) -> AR Invoice (AR-2026-1001)
+    batch_semi = StockBatch(
+        lot_number="LOT-SF-2601",
+        item_id=item_semi.id,
+        warehouse_id=wh_main.id,
+        bin_id=bin_dock.id,
+        qc_stage_code="SEMI_FINISHED",
+        parent_batch_ids=[batch_cocoa.id],
+        quantity=320.0,
+        received_date=today - timedelta(days=1),
+        expiry_date=today + timedelta(days=88),
+        conformity_status=ConformityStatus.CONFORMING,
+    )
+    db.add(batch_semi)
+    await db.flush()
+
+    batch_final = StockBatch(
+        lot_number="LOT-FG-2601",
+        item_id=item_final.id,
+        warehouse_id=wh_main.id,
+        bin_id=bin_ambient.id,
+        qc_stage_code="FINAL_RELEASE",
+        parent_batch_ids=[batch_semi.id],
+        quantity=1200.0,
+        received_date=today,
+        expiry_date=today + timedelta(days=360),
+        conformity_status=ConformityStatus.CONFORMING,
+    )
+    db.add(batch_final)
+    await db.flush()
+
     db.add_all(
         [
             StockTransfer(
@@ -1030,7 +1061,8 @@ async def seed_database(db: AsyncSession) -> None:
                 total_amount=1725500.0,
                 payment_status=PaymentStatus.PENDING,
                 scf_account_code="700",
-                notes="Monthly finished chocolate base delivery",
+                shipped_batch_ids=[batch_final.id],
+                notes="Monthly finished chocolate base delivery (Lot LOT-FG-2601)",
             ),
             CustomerInvoice(
                 invoice_number="AR-2026-1002",

@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Optional
@@ -11,8 +11,10 @@ from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.models import (
     ConformityStatus,
+    CustomerInvoice,
     Item,
     LabResult,
+    PurchaseOrder,
     QCWorkflowStage,
     StockBatch,
     StockTransfer,
@@ -26,11 +28,17 @@ from app.schemas import (
     AssignBinRequest,
     BatchAttributesUpdate,
     BatchDispositionRequest,
+    BatchGenealogyRead,
     BatchInspectRequest,
+    BatchRecallRequest,
+    BatchRecallResponse,
     BatchTransferRequest,
     FEFOConsumeAllocation,
     FEFOConsumeRequest,
     FEFOConsumeResponse,
+    GenealogyImpactedCustomer,
+    GenealogyNodeRead,
+    GenealogyOriginPO,
     LowStockAlert,
     ProduceStageRequest,
     StockBatchRead,
@@ -862,3 +870,249 @@ async def inspect_batch_internal_qc(
         )
     ).scalars().one()
     return _serialize_batch(refreshed)
+
+
+# ---------------------------------------------------------------------------
+# GMP / ISO 22000 Batch Genealogy Tree & 1-Click Downstream Recall
+# ---------------------------------------------------------------------------
+
+def _to_genealogy_node(b: StockBatch, depth: int) -> GenealogyNodeRead:
+    unit_price = b.item.standard_unit_price if b.item else 0.0
+    return GenealogyNodeRead(
+        batch_id=b.id,
+        lot_number=b.lot_number,
+        item_sku=b.item.sku if b.item else "UNKNOWN",
+        item_name=b.item.name if b.item else "Item",
+        item_category=b.item.category.value if b.item else "RAW_MATERIAL",
+        qc_stage_code=b.qc_stage_code or "INCOMING_RAW",
+        quantity=b.quantity,
+        unit_of_measure=b.item.unit_of_measure if b.item else "u",
+        estimated_value=round(b.quantity * unit_price, 2),
+        warehouse_code=b.warehouse.code if b.warehouse else "",
+        warehouse_type=b.warehouse.warehouse_type.value if b.warehouse else "MAIN",
+        bin_code=b.bin.code if b.bin else None,
+        conformity_status=b.conformity_status.value,
+        expiry_date=b.expiry_date,
+        parent_batch_ids=list(b.parent_batch_ids or []),
+        depth=depth,
+    )
+
+
+async def _compute_genealogy(
+    db: AsyncSession, batch_id: int
+) -> tuple[StockBatch, BatchGenealogyRead, list[StockBatch]]:
+    all_batches = (
+        await db.execute(
+            select(StockBatch).options(
+                selectinload(StockBatch.item),
+                selectinload(StockBatch.warehouse),
+                selectinload(StockBatch.bin),
+            )
+        )
+    ).scalars().all()
+    by_id = {b.id: b for b in all_batches}
+    focal = by_id.get(batch_id)
+    if not focal:
+        raise HTTPException(status_code=404, detail="Stock batch not found")
+
+    # Build child adjacency map: parent_id -> [child batches]
+    children_map: dict[int, list[StockBatch]] = {}
+    for b in all_batches:
+        for pid in (b.parent_batch_ids or []):
+            children_map.setdefault(int(pid), []).append(b)
+
+    # 1. BFS Upstream (Ancestors)
+    upstream_nodes: list[GenealogyNodeRead] = []
+    seen_up: set[int] = {focal.id}
+    up_queue: list[tuple[StockBatch, int]] = [(focal, 0)]
+    upstream_batches_raw: list[StockBatch] = []
+    while up_queue:
+        cur, d = up_queue.pop(0)
+        for pid in (cur.parent_batch_ids or []):
+            p = by_id.get(int(pid))
+            if p and p.id not in seen_up:
+                seen_up.add(p.id)
+                upstream_batches_raw.append(p)
+                upstream_nodes.append(_to_genealogy_node(p, d - 1))
+                up_queue.append((p, d - 1))
+    upstream_nodes.sort(key=lambda n: (n.depth, n.batch_id))
+
+    # 2. BFS Downstream (Descendants)
+    downstream_nodes: list[GenealogyNodeRead] = []
+    downstream_batches_raw: list[StockBatch] = []
+    seen_down: set[int] = {focal.id}
+    down_queue: list[tuple[StockBatch, int]] = [(focal, 0)]
+    while down_queue:
+        cur, d = down_queue.pop(0)
+        for ch in children_map.get(cur.id, []):
+            if ch.id not in seen_down:
+                seen_down.add(ch.id)
+                downstream_batches_raw.append(ch)
+                downstream_nodes.append(_to_genealogy_node(ch, d + 1))
+                down_queue.append((ch, d + 1))
+    downstream_nodes.sort(key=lambda n: (n.depth, n.batch_id))
+
+    # 3. Originating Supplier Purchase Orders (from focal + all upstream raw lots)
+    po_ids = {b.po_id for b in [focal, *upstream_batches_raw] if b.po_id}
+    origin_pos: list[GenealogyOriginPO] = []
+    if po_ids:
+        pos = (
+            await db.execute(
+                select(PurchaseOrder)
+                .options(selectinload(PurchaseOrder.supplier))
+                .where(PurchaseOrder.id.in_(po_ids))
+            )
+        ).scalars().all()
+        po_map = {p.id: p for p in pos}
+        for b in [focal, *upstream_batches_raw]:
+            if b.po_id and b.po_id in po_map:
+                po = po_map[b.po_id]
+                origin_pos.append(
+                    GenealogyOriginPO(
+                        po_id=po.id,
+                        po_number=po.po_number,
+                        supplier_name=po.supplier.name if po.supplier else "Supplier",
+                        order_date=po.order_date,
+                        linked_lot_number=b.lot_number,
+                    )
+                )
+
+    # 4. Impacted B2B Customer AR Invoices (linked to focal or any downstream lot)
+    impacted_ids = {focal.id, *(b.id for b in downstream_batches_raw)}
+    ar_invs = (
+        await db.execute(
+            select(CustomerInvoice).options(selectinload(CustomerInvoice.customer))
+        )
+    ).scalars().all()
+    impacted_customers: list[GenealogyImpactedCustomer] = []
+    for ar in ar_invs:
+        shipped = {int(x) for x in (ar.shipped_batch_ids or [])}
+        overlap = shipped.intersection(impacted_ids)
+        if overlap:
+            impacted_customers.append(
+                GenealogyImpactedCustomer(
+                    invoice_id=ar.id,
+                    invoice_number=ar.invoice_number,
+                    customer_id=ar.customer_id,
+                    customer_name=ar.customer.name if ar.customer else "Customer",
+                    customer_email=ar.customer.email if ar.customer else None,
+                    total_amount=ar.total_amount,
+                    invoice_date=ar.invoice_date,
+                    linked_lot_numbers=[by_id[bid].lot_number for bid in sorted(overlap) if bid in by_id],
+                )
+            )
+
+    recall_targets = [
+        b
+        for b in [focal, *downstream_batches_raw]
+        if b.conformity_status not in (ConformityStatus.DESTROYED, ConformityStatus.RECYCLED)
+    ]
+    total_exp = round(
+        sum(b.quantity * (b.item.standard_unit_price if b.item else 0.0) for b in recall_targets), 2
+    )
+
+    summary = BatchGenealogyRead(
+        focal_batch=_to_genealogy_node(focal, 0),
+        origin_pos=origin_pos,
+        upstream_batches=upstream_nodes,
+        downstream_batches=downstream_nodes,
+        impacted_customers=impacted_customers,
+        recallable_batch_count=len(recall_targets),
+        total_exposure_value=total_exp,
+    )
+    return focal, summary, downstream_batches_raw
+
+
+@router.get("/batches/{batch_id}/genealogy", response_model=BatchGenealogyRead)
+async def get_batch_genealogy(
+    batch_id: int,
+    _user: User = Depends(require_permission("inventory")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Full Upstream & Downstream GMP/ISO 22000 Traceability Tree (Supplier PO -> Raw -> Semi -> Final -> Customer AR)."""
+    _, summary, _ = await _compute_genealogy(db, batch_id)
+    return summary
+
+
+@router.post("/batches/{batch_id}/recall", response_model=BatchRecallResponse)
+async def execute_batch_gmp_recall(
+    batch_id: int,
+    payload: BatchRecallRequest,
+    current_user: User = Depends(require_permission("quality_disposition")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    1-Click GMP Recall: Immediately quarantines the focal lot AND every linked downstream
+    Semi-Finished & Finished Product lot into BLOCKING_ZONE, logging transfers & compliance audit trail.
+    """
+    focal, summary, downstream_raw = await _compute_genealogy(db, batch_id)
+
+    blocking_wh = (
+        await db.execute(
+            select(Warehouse).where(
+                Warehouse.warehouse_type == WarehouseType.BLOCKING_ZONE,
+                Warehouse.is_active == True,  # noqa: E712
+            )
+        )
+    ).scalars().first()
+    if not blocking_wh:
+        raise HTTPException(status_code=400, detail="No active BLOCKING_ZONE warehouse configured")
+
+    blk_bin = await pick_optimal_bin(db, focal.item, WarehouseType.BLOCKING_ZONE, 1.0)
+
+    candidates = ([focal] if payload.include_current else []) + downstream_raw
+    recalled_lots: list[str] = []
+    total_val = 0.0
+
+    for b in candidates:
+        if b.conformity_status in (ConformityStatus.DESTROYED, ConformityStatus.RECYCLED):
+            continue
+        prev_wh_id = b.warehouse_id
+        b.warehouse_id = blocking_wh.id
+        if blk_bin:
+            b.bin_id = blk_bin.id
+        b.conformity_status = ConformityStatus.BLOCKED
+        b.block_reason = f"GMP RECALL (Origin {focal.lot_number}): {payload.reason}"
+
+        db.add(
+            StockTransfer(
+                batch_id=b.id,
+                from_warehouse_id=prev_wh_id,
+                to_warehouse_id=blocking_wh.id,
+                quantity=b.quantity,
+                reason=TransferReason.QUALITY_BLOCK,
+                performed_by=current_user.full_name,
+                notes=f"1-Click GMP Recall triggered from {focal.lot_number}: {payload.reason}",
+            )
+        )
+        recalled_lots.append(b.lot_number)
+        total_val += b.quantity * (b.item.standard_unit_price if b.item else 0.0)
+
+    total_val = round(total_val, 2)
+    await record_audit(
+        db,
+        user=current_user,
+        action="GMP_BATCH_RECALL",
+        entity_type="StockBatch",
+        entity_id=focal.lot_number,
+        summary=f"Executed 1-Click GMP Recall from {focal.lot_number}: quarantined {len(recalled_lots)} lot(s) ({total_val:,.2f} DA) -> {blocking_wh.code}",
+        details={
+            "reason": payload.reason,
+            "recalled_lots": recalled_lots,
+            "impacted_customers": [
+                {"invoice": c.invoice_number, "customer": c.customer_name, "email": c.customer_email}
+                for c in summary.impacted_customers
+            ],
+        },
+    )
+    await db.commit()
+
+    return BatchRecallResponse(
+        root_lot_number=focal.lot_number,
+        reason=payload.reason,
+        recalled_count=len(recalled_lots),
+        recalled_lot_numbers=recalled_lots,
+        total_quarantined_value=total_val,
+        impacted_customers=summary.impacted_customers,
+        blocking_zone_code=blocking_wh.code,
+    )

@@ -477,6 +477,7 @@ class CustomerInvoiceCreate(BaseModel):
     customer_id: int
     due_date: date
     subtotal_amount: float
+    shipped_batch_ids: list[int] = Field(default_factory=list)
     notes: Optional[str] = None
 
 
@@ -493,6 +494,7 @@ class CustomerInvoiceRead(BaseModel):
     total_amount: float
     payment_status: PaymentStatus
     scf_account_code: str
+    shipped_batch_ids: list[int] = []
     notes: Optional[str] = None
     created_at: datetime
 
@@ -896,4 +898,71 @@ class StorageOptimizationSummary(BaseModel):
     abc_breakdown: dict[str, int] = {}
     bins: list[BinOccupancyRead] = []
     recommendations: list[StorageRecommendation] = []
+
+
+# ---------------------------------------------------------------------------
+# Batch Genealogy & 1-Click GMP Recall Schemas
+# ---------------------------------------------------------------------------
+
+class GenealogyNodeRead(BaseModel):
+    batch_id: int
+    lot_number: str
+    item_sku: str
+    item_name: str
+    item_category: str
+    qc_stage_code: str
+    quantity: float
+    unit_of_measure: str
+    estimated_value: float
+    warehouse_code: str
+    warehouse_type: str
+    bin_code: Optional[str] = None
+    conformity_status: str
+    expiry_date: date
+    parent_batch_ids: list[int] = []
+    depth: int = 0  # negative = upstream ancestor, 0 = focal lot, positive = downstream child
+
+
+class GenealogyOriginPO(BaseModel):
+    po_id: int
+    po_number: str
+    supplier_name: str
+    order_date: date
+    linked_lot_number: str
+
+
+class GenealogyImpactedCustomer(BaseModel):
+    invoice_id: int
+    invoice_number: str
+    customer_id: int
+    customer_name: str
+    customer_email: Optional[str] = None
+    total_amount: float
+    invoice_date: date
+    linked_lot_numbers: list[str] = []
+
+
+class BatchGenealogyRead(BaseModel):
+    focal_batch: GenealogyNodeRead
+    origin_pos: list[GenealogyOriginPO] = []
+    upstream_batches: list[GenealogyNodeRead] = []
+    downstream_batches: list[GenealogyNodeRead] = []
+    impacted_customers: list[GenealogyImpactedCustomer] = []
+    recallable_batch_count: int = 0
+    total_exposure_value: float = 0.0
+
+
+class BatchRecallRequest(BaseModel):
+    reason: str = Field(..., min_length=3, max_length=500)
+    include_current: bool = True
+
+
+class BatchRecallResponse(BaseModel):
+    root_lot_number: str
+    reason: str
+    recalled_count: int
+    recalled_lot_numbers: list[str] = []
+    total_quarantined_value: float = 0.0
+    impacted_customers: list[GenealogyImpactedCustomer] = []
+    blocking_zone_code: str
 

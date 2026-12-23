@@ -481,6 +481,7 @@ class CustomerInvoice(Base):
         Enum(PaymentStatus), default=PaymentStatus.PENDING, index=True
     )
     scf_account_code: Mapped[str] = mapped_column(String(32), default="700")
+    shipped_batch_ids: Mapped[list] = mapped_column(JSON, default=list)
     notes: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
