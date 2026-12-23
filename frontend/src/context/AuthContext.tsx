@@ -21,7 +21,12 @@ function checkPermission(user: AuthUser | null, perm: string): boolean {
   const perms = user.role.permissions;
   if (perms["*"] === true) return true;
   if (perms[perm] === true) return true;
-  if (perms["view_all"] === true && perm !== "rules_manage" && perm !== "users_manage") {
+  if (
+    perms["view_all"] === true &&
+    perm !== "rules_manage" &&
+    perm !== "schema_manage" &&
+    perm !== "users_manage"
+  ) {
     return true;
   }
   return false;

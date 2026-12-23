@@ -36,6 +36,7 @@ from app.security import (
     require_permission,
 )
 from app.services.ai_intelligence import capture_hitl_corrections
+from app.services.custom_fields import validate_custom_attributes_write
 from app.services.rules_engine import DecisionRulesEngine
 from app.tasks.ocr_tasks import process_ocr_document_task, run_ocr_pipeline_async
 
@@ -95,6 +96,9 @@ async def create_purchase_order(
     db: AsyncSession = Depends(get_db),
 ):
     total = round(sum(i.ordered_quantity * i.unit_price for i in payload.items), 2)
+    validated_attrs = await validate_custom_attributes_write(
+        db, current_user, "PURCHASE_ORDER", payload.custom_attributes, {}
+    )
     po = PurchaseOrder(
         po_number=payload.po_number,
         supplier_id=payload.supplier_id,
@@ -103,6 +107,7 @@ async def create_purchase_order(
         total_amount=total,
         status=POStatus.ISSUED,
         notes=payload.notes,
+        custom_attributes=validated_attrs,
     )
     if payload.order_date:
         po.order_date = payload.order_date

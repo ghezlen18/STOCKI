@@ -49,6 +49,7 @@ export interface Supplier {
   phone?: string | null;
   country?: string | null;
   payment_terms_days: number;
+  custom_attributes?: Record<string, unknown>;
   is_active: boolean;
 }
 
@@ -77,6 +78,7 @@ export interface Item {
   shelf_life_days: number;
   min_stock_level: number;
   requires_coa: boolean;
+  custom_attributes?: Record<string, unknown>;
   quality_specs: QualitySpec[];
 }
 
@@ -109,6 +111,7 @@ export interface PurchaseOrder {
   total_amount: number;
   status: string;
   notes?: string | null;
+  custom_attributes?: Record<string, unknown>;
   supplier?: Supplier | null;
   items: POItem[];
 }
@@ -217,6 +220,7 @@ export interface StockBatch {
   days_until_expiry: number;
   conformity_status: ConformityStatus;
   block_reason?: string | null;
+  custom_attributes?: Record<string, unknown>;
   item?: Item | null;
   warehouse?: Warehouse | null;
   lab_results: LabResult[];
@@ -251,6 +255,7 @@ export interface Customer {
   credit_limit: number;
   payment_terms_days: number;
   avg_payment_delay_days: number;
+  custom_attributes?: Record<string, unknown>;
   is_active: boolean;
 }
 
@@ -380,6 +385,46 @@ export interface AnomalySummary {
   low_risk_count: number;
   anomalies: AnomalyFlag[];
   model_notes: string;
+}
+
+export type CustomFieldEntity =
+  | "ITEM"
+  | "SUPPLIER"
+  | "STOCK_BATCH"
+  | "PURCHASE_ORDER"
+  | "CUSTOMER";
+
+export type CustomFieldType = "TEXT" | "NUMBER" | "BOOLEAN" | "DATE" | "SELECT";
+
+export interface CustomFieldDefinition {
+  id: number;
+  entity_type: CustomFieldEntity;
+  field_key: string;
+  label: string;
+  field_type: CustomFieldType;
+  options: string[];
+  unit?: string | null;
+  is_required: boolean;
+  show_in_table: boolean;
+  allowed_edit_roles: string[];
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface IndustryPreset {
+  key: string;
+  name: string;
+  description: string;
+  badge: string;
+  field_count: number;
+  sample_fields: string[];
+}
+
+export interface CompanyProfile {
+  industry_profile: string;
+  company_name: string;
+  presets: IndustryPreset[];
 }
 
 export interface Role {

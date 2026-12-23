@@ -16,28 +16,37 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { Item, PurchaseOrder, Supplier, Warehouse, WarehouseType } from "@/lib/types";
+import { CustomFieldDefinition, Item, PurchaseOrder, Supplier, Warehouse, WarehouseType } from "@/lib/types";
+import { CustomAttributeBadges, CustomAttributesForm } from "@/components/CustomAttributes";
 import { formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
 type TabKey = "pos" | "suppliers" | "items" | "warehouses";
 
 export default function ProcurementPage() {
+  const { user } = useAuth();
   const { t } = useLanguage();
   const [tab, setTab] = useState<TabKey>("pos");
   const [pos, setPos] = useState<PurchaseOrder[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [customFields, setCustomFields] = useState<CustomFieldDefinition[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const poFields = customFields.filter((f) => f.entity_type === "PURCHASE_ORDER");
+  const supFields = customFields.filter((f) => f.entity_type === "SUPPLIER");
+  const itemFields = customFields.filter((f) => f.entity_type === "ITEM");
 
   // PO Creation state (supports multi-line items!)
   const [showCreatePO, setShowCreatePO] = useState(false);
   const [poNumber, setPoNumber] = useState(`PO-2026-0${Math.floor(10 + Math.random() * 89)}`);
   const [poSupplierId, setPoSupplierId] = useState("");
   const [poNotes, setPoNotes] = useState("");
+  const [poCustomAttrs, setPoCustomAttrs] = useState<Record<string, unknown>>({});
   const [poLines, setPoLines] = useState<Array<{ item_id: string; ordered_quantity: string; unit_price: string }>>([
     { item_id: "", ordered_quantity: "250", unit_price: "8.50" },
   ]);
@@ -49,6 +58,7 @@ export default function ProcurementPage() {
   const [supEmail, setSupEmail] = useState("");
   const [supCountry, setSupCountry] = useState("");
   const [supTerms, setSupTerms] = useState("30");
+  const [supCustomAttrs, setSupCustomAttrs] = useState<Record<string, unknown>>({});
 
   // Item Creation state
   const [showCreateItem, setShowCreateItem] = useState(false);
@@ -64,6 +74,7 @@ export default function ProcurementPage() {
   const [itemMaxMoisture, setItemMaxMoisture] = useState("");
   const [itemShelfLife, setItemShelfLife] = useState("180");
   const [itemMinStock, setItemMinStock] = useState("100");
+  const [itemCustomAttrs, setItemCustomAttrs] = useState<Record<string, unknown>>({});
 
   // Custom Quality Spec state
   const [specItemId, setSpecItemId] = useState<number | null>(null);
@@ -82,16 +93,18 @@ export default function ProcurementPage() {
 
   const load = async () => {
     setError(null);
-    const [p, s, i, w] = await Promise.all([
+    const [p, s, i, w, cf] = await Promise.all([
       api.listPOs(),
       api.listSuppliers(),
       api.listItems(),
       api.listMasterWarehouses(),
+      api.listCustomFields().catch(() => [] as CustomFieldDefinition[]),
     ]);
     setPos(p);
     setSuppliers(s);
     setItems(i);
     setWarehouses(w);
+    setCustomFields(cf);
     if (s[0] && !poSupplierId) setPoSupplierId(String(s[0].id));
     if (i[0] && !poLines[0]?.item_id) {
       setPoLines([{ item_id: String(i[0].id), ordered_quantity: "250", unit_price: String(i[0].standard_unit_price) }]);
@@ -114,6 +127,7 @@ export default function ProcurementPage() {
         supplier_id: Number(poSupplierId),
         currency: "DZD",
         notes: poNotes,
+        custom_attributes: poCustomAttrs,
         items: poLines
           .filter((l) => l.item_id)
           .map((l) => ({
@@ -125,6 +139,7 @@ export default function ProcurementPage() {
       setShowCreatePO(false);
       setPoNumber(`PO-2026-0${Math.floor(10 + Math.random() * 89)}`);
       setPoNotes("");
+      setPoCustomAttrs({});
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create PO");
@@ -144,12 +159,14 @@ export default function ProcurementPage() {
         email: supEmail || undefined,
         country: supCountry || undefined,
         payment_terms_days: parseInt(supTerms, 10) || 30,
+        custom_attributes: supCustomAttrs,
       });
       setShowCreateSup(false);
       setSupCode("");
       setSupName("");
       setSupEmail("");
       setSupCountry("");
+      setSupCustomAttrs({});
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create supplier");
@@ -177,10 +194,12 @@ export default function ProcurementPage() {
         shelf_life_days: parseInt(itemShelfLife, 10) || 180,
         min_stock_level: parseFloat(itemMinStock) || 100,
         requires_coa: true,
+        custom_attributes: itemCustomAttrs,
       });
       setShowCreateItem(false);
       setItemSku("");
       setItemName("");
+      setItemCustomAttrs({});
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create item");
@@ -454,6 +473,15 @@ export default function ProcurementPage() {
                     ))}
                   </div>
 
+                  <CustomAttributesForm
+                    fields={poFields}
+                    values={poCustomAttrs}
+                    onChange={setPoCustomAttrs}
+                    userRole={user?.role?.name}
+                    heading={t("schemaCustomAttrsHeading")}
+                    lockedLabel={t("schemaLockedField")}
+                  />
+
                   <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => setShowCreatePO(false)}>
                       {t("cancel")}
@@ -483,7 +511,10 @@ export default function ProcurementPage() {
                 <tbody className="divide-y divide-slate-100">
                   {pos.map((po) => (
                     <tr key={po.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3.5 font-mono font-bold text-slate-900">{po.po_number}</td>
+                      <td className="px-4 py-3.5">
+                        <div className="font-mono font-bold text-slate-900">{po.po_number}</div>
+                        <CustomAttributeBadges fields={poFields} values={po.custom_attributes} />
+                      </td>
                       <td className="px-4 py-3.5">
                         <div className="font-medium text-slate-900">{po.supplier?.name}</div>
                         <div className="text-xs text-slate-500">{po.order_date}</div>
@@ -567,7 +598,17 @@ export default function ProcurementPage() {
                     <label className="text-xs font-semibold text-slate-600">{t("paymentTerms")}</label>
                     <Input type="number" value={supTerms} onChange={(e) => setSupTerms(e.target.value)} />
                   </div>
-                  <div className="flex items-end gap-2">
+                  <div className="sm:col-span-3">
+                    <CustomAttributesForm
+                      fields={supFields}
+                      values={supCustomAttrs}
+                      onChange={setSupCustomAttrs}
+                      userRole={user?.role?.name}
+                      heading={t("schemaCustomAttrsHeading")}
+                      lockedLabel={t("schemaLockedField")}
+                    />
+                  </div>
+                  <div className="sm:col-span-3 flex justify-end gap-2">
                     <Button type="submit" disabled={saving}>{t("saveSupplierBtn")}</Button>
                     <Button type="button" variant="outline" onClick={() => setShowCreateSup(false)}>{t("cancel")}</Button>
                   </div>
@@ -593,7 +634,10 @@ export default function ProcurementPage() {
                   {suppliers.map((s) => (
                     <tr key={s.id}>
                       <td className="px-4 py-3 font-mono font-bold text-slate-900">{s.code}</td>
-                      <td className="px-4 py-3 font-semibold text-slate-900">{s.name}</td>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-900">{s.name}</div>
+                        <CustomAttributeBadges fields={supFields} values={s.custom_attributes} />
+                      </td>
                       <td className="px-4 py-3 text-xs text-slate-600">{s.email || "—"}</td>
                       <td className="px-4 py-3 text-xs text-slate-600">{s.country || "—"}</td>
                       <td className="px-4 py-3 text-end font-mono text-xs">{s.payment_terms_days}d</td>
@@ -683,7 +727,17 @@ export default function ProcurementPage() {
                     <label className="text-xs font-semibold text-slate-600">Max Moisture (%)</label>
                     <Input type="number" step="0.1" value={itemMaxMoisture} onChange={(e) => setItemMaxMoisture(e.target.value)} />
                   </div>
-                  <div className="flex items-end gap-2">
+                  <div className="col-span-2 sm:col-span-4">
+                    <CustomAttributesForm
+                      fields={itemFields}
+                      values={itemCustomAttrs}
+                      onChange={setItemCustomAttrs}
+                      userRole={user?.role?.name}
+                      heading={t("schemaCustomAttrsHeading")}
+                      lockedLabel={t("schemaLockedField")}
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-4 flex justify-end gap-2">
                     <Button type="submit" disabled={saving}>{t("saveItemBtn")}</Button>
                     <Button type="button" variant="outline" onClick={() => setShowCreateItem(false)}>{t("cancel")}</Button>
                   </div>
@@ -737,6 +791,7 @@ export default function ProcurementPage() {
                         <div className="font-mono text-slate-500">
                           {it.sku} • {formatCurrency(it.standard_unit_price)}/{it.unit_of_measure}
                         </div>
+                        <CustomAttributeBadges fields={itemFields} values={it.custom_attributes} />
                       </td>
                       <td className="px-4 py-3 font-mono space-y-0.5 text-slate-700">
                         <div>Brix: {it.min_brix != null ? `${it.min_brix}–${it.max_brix}°Bx` : "—"}</div>

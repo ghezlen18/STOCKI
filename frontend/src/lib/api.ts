@@ -3,6 +3,10 @@ import {
   AnomalySummary,
   AuditLog,
   AuthUser,
+  CompanyProfile,
+  CustomFieldDefinition,
+  CustomFieldEntity,
+  CustomFieldType,
   Customer,
   CustomerInvoice,
   DashboardSummary,
@@ -138,6 +142,7 @@ export const api = {
     currency: string;
     expected_delivery_date?: string;
     notes?: string;
+    custom_attributes?: Record<string, unknown>;
     items: Array<{ item_id: number; ordered_quantity: number; unit_price: number }>;
   }) =>
     apiFetch<PurchaseOrder>("/api/procurement/purchase-orders", {
@@ -233,6 +238,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   getLowStockAlerts: () => apiFetch<LowStockAlert[]>("/api/inventory/low-stock"),
+  updateBatchAttributes: (batchId: number, custom_attributes: Record<string, unknown>) =>
+    apiFetch<StockBatch>(`/api/inventory/batches/${batchId}/attributes`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ custom_attributes }),
+    }),
 
   // Finance (AP, AR & Algerian SCF Subledger)
   listInvoices: () => apiFetch<SupplierInvoice[]>("/api/finance/invoices"),
@@ -302,6 +313,7 @@ export const api = {
     phone?: string;
     country?: string;
     payment_terms_days?: number;
+    custom_attributes?: Record<string, unknown>;
   }) =>
     apiFetch<Supplier>("/api/master/suppliers", {
       method: "POST",
@@ -329,6 +341,7 @@ export const api = {
     shelf_life_days: number;
     min_stock_level: number;
     requires_coa: boolean;
+    custom_attributes?: Record<string, unknown>;
   }) =>
     apiFetch<Item>("/api/master/items", {
       method: "POST",
@@ -399,6 +412,66 @@ export const api = {
   testOcrConfig: () =>
     apiFetch<OCRSelfTestResult>("/api/master/ocr-config/test", {
       method: "POST",
+    }),
+
+  // Multi-Industry Schema Studio (Admin-Managed Custom Attributes)
+  listCustomFields: (entityType?: CustomFieldEntity, includeInactive = false) => {
+    const qs = new URLSearchParams();
+    if (entityType) qs.set("entity_type", entityType);
+    if (includeInactive) qs.set("include_inactive", "true");
+    const q = qs.toString();
+    return apiFetch<CustomFieldDefinition[]>(`/api/schema/fields${q ? `?${q}` : ""}`);
+  },
+  createCustomField: (payload: {
+    entity_type: CustomFieldEntity;
+    field_key: string;
+    label: string;
+    field_type: CustomFieldType;
+    options?: string[];
+    unit?: string;
+    is_required?: boolean;
+    show_in_table?: boolean;
+    allowed_edit_roles: string[];
+    display_order?: number;
+  }) =>
+    apiFetch<CustomFieldDefinition>("/api/schema/fields", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateCustomField: (
+    fieldId: number,
+    payload: Partial<{
+      label: string;
+      field_type: CustomFieldType;
+      options: string[];
+      unit: string;
+      is_required: boolean;
+      show_in_table: boolean;
+      allowed_edit_roles: string[];
+      display_order: number;
+      is_active: boolean;
+    }>
+  ) =>
+    apiFetch<CustomFieldDefinition>(`/api/schema/fields/${fieldId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  deleteCustomField: async (fieldId: number) => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/schema/fields/${fieldId}`, {
+      method: "DELETE",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+  },
+  getCompanyProfile: () => apiFetch<CompanyProfile>("/api/schema/profile"),
+  applyIndustryPreset: (preset_key: string, replace_existing = false) =>
+    apiFetch<CustomFieldDefinition[]>("/api/schema/apply-preset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preset_key, replace_existing }),
     }),
 };
 

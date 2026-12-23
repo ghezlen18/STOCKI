@@ -70,6 +70,7 @@ class SupplierCreate(BaseModel):
     phone: Optional[str] = None
     country: Optional[str] = None
     payment_terms_days: int = 30
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
 
 
 class SupplierUpdate(BaseModel):
@@ -79,6 +80,7 @@ class SupplierUpdate(BaseModel):
     phone: Optional[str] = None
     country: Optional[str] = None
     payment_terms_days: Optional[int] = None
+    custom_attributes: Optional[dict[str, Any]] = None
     is_active: Optional[bool] = None
 
 
@@ -116,6 +118,7 @@ class ItemCreate(BaseModel):
     shelf_life_days: int = 180
     min_stock_level: float = 100.0
     requires_coa: bool = True
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
 
 
 class ItemUpdate(BaseModel):
@@ -131,6 +134,7 @@ class ItemUpdate(BaseModel):
     shelf_life_days: Optional[int] = None
     min_stock_level: Optional[float] = None
     requires_coa: Optional[bool] = None
+    custom_attributes: Optional[dict[str, Any]] = None
 
 
 class ItemRead(ItemCreate):
@@ -192,6 +196,7 @@ class PurchaseOrderCreate(BaseModel):
     expected_delivery_date: Optional[date] = None
     currency: str = "DZD"
     notes: Optional[str] = None
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
     items: list[POItemCreate] = Field(default_factory=list)
 
 
@@ -206,6 +211,7 @@ class PurchaseOrderRead(BaseModel):
     total_amount: float
     status: POStatus
     notes: Optional[str] = None
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
     supplier: Optional[SupplierRead] = None
     items: list[POItemRead] = []
 
@@ -286,6 +292,7 @@ class StockBatchRead(BaseModel):
     days_until_expiry: int = 0
     conformity_status: ConformityStatus
     block_reason: Optional[str] = None
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
     item: Optional[ItemRead] = None
     warehouse: Optional[WarehouseRead] = None
     lab_results: list[LabResultRead] = []
@@ -419,6 +426,7 @@ class CustomerCreate(BaseModel):
     credit_limit: float = 5000000.0
     payment_terms_days: int = 30
     avg_payment_delay_days: int = 0
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
 
 
 class CustomerRead(CustomerCreate):
@@ -656,3 +664,78 @@ class DashboardSummary(BaseModel):
     total_inventory_value: float
     recent_documents: list[OCRDocumentRead] = []
     blocked_batch_alerts: list[StockBatchRead] = []
+
+
+# ---------------------------------------------------------------------------
+# Multi-Industry Extensible Schema Studio Schemas
+# ---------------------------------------------------------------------------
+
+VALID_ENTITY_TYPES = ("ITEM", "SUPPLIER", "STOCK_BATCH", "PURCHASE_ORDER", "CUSTOMER")
+VALID_FIELD_TYPES = ("TEXT", "NUMBER", "BOOLEAN", "DATE", "SELECT")
+
+
+class CustomFieldCreate(BaseModel):
+    entity_type: str = Field(..., pattern="^(ITEM|SUPPLIER|STOCK_BATCH|PURCHASE_ORDER|CUSTOMER)$")
+    field_key: str = Field(..., min_length=2, max_length=64, pattern="^[a-z][a-z0-9_]*$")
+    label: str = Field(..., min_length=1, max_length=120)
+    field_type: str = Field("TEXT", pattern="^(TEXT|NUMBER|BOOLEAN|DATE|SELECT)$")
+    options: list[str] = Field(default_factory=list)
+    unit: Optional[str] = None
+    is_required: bool = False
+    show_in_table: bool = True
+    allowed_edit_roles: list[str] = Field(default_factory=lambda: ["ADMIN", "DEPARTMENT_HEAD"])
+    display_order: int = 0
+
+
+class CustomFieldUpdate(BaseModel):
+    label: Optional[str] = None
+    field_type: Optional[str] = Field(None, pattern="^(TEXT|NUMBER|BOOLEAN|DATE|SELECT)$")
+    options: Optional[list[str]] = None
+    unit: Optional[str] = None
+    is_required: Optional[bool] = None
+    show_in_table: Optional[bool] = None
+    allowed_edit_roles: Optional[list[str]] = None
+    display_order: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
+class CustomFieldRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    entity_type: str
+    field_key: str
+    label: str
+    field_type: str
+    options: list[str] = []
+    unit: Optional[str] = None
+    is_required: bool
+    show_in_table: bool
+    allowed_edit_roles: list[str] = []
+    display_order: int
+    is_active: bool
+    created_at: datetime
+
+
+class BatchAttributesUpdate(BaseModel):
+    custom_attributes: dict[str, Any] = Field(default_factory=dict)
+
+
+class IndustryPresetRead(BaseModel):
+    key: str
+    name: str
+    description: str
+    badge: str
+    field_count: int
+    sample_fields: list[str] = []
+
+
+class ApplyPresetRequest(BaseModel):
+    preset_key: str
+    replace_existing: bool = False
+
+
+class CompanyProfileRead(BaseModel):
+    industry_profile: str
+    company_name: str
+    presets: list[IndustryPresetRead] = []
+

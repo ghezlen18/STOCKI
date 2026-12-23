@@ -16,6 +16,7 @@ import {
   Receipt,
   ShieldAlert,
   Sliders,
+  TableProperties,
   Users,
   WifiOff,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const NAV_ITEMS = [
   { href: "/finance", labelKey: "nav_finance", shortKey: "nav_finance_short", icon: Receipt, perm: "finance" },
   { href: "/audit", labelKey: "nav_audit", shortKey: "nav_audit_short", icon: History, perm: "audit_view" },
   { href: "/rules", labelKey: "nav_rules", shortKey: "nav_rules_short", icon: Sliders, perm: "rules_manage" },
+  { href: "/schema", labelKey: "nav_schema", shortKey: "nav_schema_short", icon: TableProperties, perm: "schema_manage" },
   { href: "/users", labelKey: "nav_users", shortKey: "nav_users_short", icon: Users, perm: "users_manage" },
 ];
 

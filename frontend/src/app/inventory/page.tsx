@@ -19,14 +19,17 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { FEFOConsumeResponse, Item, LowStockAlert, StockBatch, Warehouse, WarehouseType } from "@/lib/types";
+import { CustomFieldDefinition, FEFOConsumeResponse, Item, LowStockAlert, StockBatch, Warehouse, WarehouseType } from "@/lib/types";
+import { CustomAttributeBadges, CustomAttributesForm } from "@/components/CustomAttributes";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 function InventoryContent() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as WarehouseType | "ALL") || "ALL";
+  const { user } = useAuth();
   const { t } = useLanguage();
 
   const [tab, setTab] = useState<WarehouseType | "ALL">(initialTab);
@@ -34,6 +37,9 @@ function InventoryContent() {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [lowStock, setLowStock] = useState<LowStockAlert[]>([]);
+  const [batchFields, setBatchFields] = useState<CustomFieldDefinition[]>([]);
+  const [batchAttrDraft, setBatchAttrDraft] = useState<Record<string, unknown>>({});
+  const [savingAttrs, setSavingAttrs] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [selectedBatch, setSelectedBatch] = useState<StockBatch | null>(null);
@@ -54,16 +60,18 @@ function InventoryContent() {
   const load = async (wh: WarehouseType | "ALL" = tab) => {
     setLoading(true);
     try {
-      const [list, whList, itList, lowList] = await Promise.all([
+      const [list, whList, itList, lowList, cfList] = await Promise.all([
         api.listBatches(wh),
         api.listWarehouses(),
         api.listItems(),
         api.getLowStockAlerts(),
+        api.listCustomFields("STOCK_BATCH").catch(() => [] as CustomFieldDefinition[]),
       ]);
       setBatches(list);
       setWarehouses(whList);
       setItems(itList);
       setLowStock(lowList);
+      setBatchFields(cfList);
       if (itList[0] && !consumeItemId) setConsumeItemId(String(itList[0].id));
     } finally {
       setLoading(false);
@@ -74,6 +82,27 @@ function InventoryContent() {
     load(tab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
+
+  useEffect(() => {
+    if (selectedBatch) {
+      setBatchAttrDraft({ ...(selectedBatch.custom_attributes || {}) });
+    }
+  }, [selectedBatch]);
+
+  const handleSaveBatchAttrs = async () => {
+    if (!selectedBatch) return;
+    setSavingAttrs(true);
+    setActionError(null);
+    try {
+      const updated = await api.updateBatchAttributes(selectedBatch.id, batchAttrDraft);
+      setSelectedBatch(updated);
+      setBatches((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to save batch attributes");
+    } finally {
+      setSavingAttrs(false);
+    }
+  };
 
   const handleDisposition = async (
     batchId: number,
@@ -425,6 +454,7 @@ function InventoryContent() {
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-slate-900">{b.item?.name}</div>
                       <div className="text-xs font-mono text-slate-500">{b.item?.sku}</div>
+                      <CustomAttributeBadges fields={batchFields} values={b.custom_attributes} />
                       {b.block_reason && (
                         <div className="mt-1 text-xs text-rose-700 flex items-center gap-1">
                           <AlertTriangle className="h-3 w-3 shrink-0" />
@@ -543,8 +573,27 @@ function InventoryContent() {
               {t("close")}
             </Button>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
+          <CardContent className="space-y-5">
+            {batchFields.length > 0 && (
+              <div className="space-y-2">
+                <CustomAttributesForm
+                  fields={batchFields}
+                  values={batchAttrDraft}
+                  onChange={setBatchAttrDraft}
+                  userRole={user?.role?.name}
+                  heading={t("schemaCustomAttrsHeading")}
+                  lockedLabel={t("schemaLockedField")}
+                />
+                <div className="flex justify-end">
+                  <Button size="sm" onClick={handleSaveBatchAttrs} disabled={savingAttrs}>
+                    {t("save")}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
               <h4 className="text-xs font-bold uppercase text-slate-500 mb-2">{t("transferAuditTrail")}</h4>
               <div className="space-y-2">
                 {selectedBatch.transfers.map((tr) => (
@@ -596,6 +645,7 @@ function InventoryContent() {
                   <p className="text-xs text-slate-500">No COA lab measurements attached to this batch.</p>
                 )}
               </div>
+            </div>
             </div>
           </CardContent>
         </Card>

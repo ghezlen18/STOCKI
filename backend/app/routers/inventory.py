@@ -20,6 +20,7 @@ from app.models import (
     WarehouseType,
 )
 from app.schemas import (
+    BatchAttributesUpdate,
     BatchDispositionRequest,
     BatchTransferRequest,
     FEFOConsumeAllocation,
@@ -30,6 +31,7 @@ from app.schemas import (
     WarehouseRead,
 )
 from app.security import record_audit, require_permission
+from app.services.custom_fields import validate_custom_attributes_write
 
 router = APIRouter(prefix="/api/inventory", tags=["Inventory & Traceability"])
 
@@ -50,6 +52,7 @@ def _serialize_batch(batch: StockBatch) -> StockBatchRead:
         days_until_expiry=days_left,
         conformity_status=batch.conformity_status,
         block_reason=batch.block_reason,
+        custom_attributes=batch.custom_attributes or {},
         item=batch.item,
         warehouse=batch.warehouse,
         lab_results=batch.lab_results,
@@ -92,6 +95,57 @@ async def list_stock_batches(
 
     res = await db.execute(stmt)
     return [_serialize_batch(b) for b in res.scalars().all()]
+
+
+@router.patch("/batches/{batch_id}/attributes", response_model=StockBatchRead)
+async def update_batch_custom_attributes(
+    batch_id: int,
+    payload: BatchAttributesUpdate,
+    current_user: User = Depends(require_permission("inventory")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update custom attributes on a StockBatch respecting field-level edit roles."""
+    res = await db.execute(
+        select(StockBatch)
+        .options(
+            selectinload(StockBatch.item).selectinload(Item.quality_specs),
+            selectinload(StockBatch.warehouse),
+            selectinload(StockBatch.lab_results),
+            selectinload(StockBatch.transfers),
+        )
+        .where(StockBatch.id == batch_id)
+    )
+    batch = res.scalars().first()
+    if not batch:
+        raise HTTPException(status_code=404, detail="Stock batch not found")
+
+    batch.custom_attributes = await validate_custom_attributes_write(
+        db, current_user, "STOCK_BATCH", payload.custom_attributes, batch.custom_attributes
+    )
+    await record_audit(
+        db,
+        user=current_user,
+        action="BATCH_ATTRIBUTES_UPDATE",
+        entity_type="StockBatch",
+        entity_id=batch.lot_number,
+        summary=f"Updated custom attributes on lot {batch.lot_number}",
+        details=batch.custom_attributes,
+    )
+    await db.commit()
+    refreshed = (
+        await db.execute(
+            select(StockBatch)
+            .execution_options(populate_existing=True)
+            .options(
+                selectinload(StockBatch.item).selectinload(Item.quality_specs),
+                selectinload(StockBatch.warehouse),
+                selectinload(StockBatch.lab_results),
+                selectinload(StockBatch.transfers),
+            )
+            .where(StockBatch.id == batch_id)
+        )
+    ).scalars().one()
+    return _serialize_batch(refreshed)
 
 
 @router.post("/batches/{batch_id}/disposition", response_model=StockBatchRead)

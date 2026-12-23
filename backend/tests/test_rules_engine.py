@@ -446,4 +446,87 @@ async def test_ai_pillars_forecast_what_if_anomalies_learning_and_ar_scf(client:
     assert any(c["corrected_value"] == "Atlas Agro Ingredients Corrected" for c in corrs)
 
 
+@pytest.mark.asyncio
+async def test_multi_industry_schema_studio_and_field_level_rbac(client: AsyncClient):
+    admin_hdr = await _login(client, "admin@erp-holistic.io", "admin123")
+    head_hdr = await _login(client, "chef@erp-holistic.io", "chef123")
+    proc_hdr = await _login(client, "dock@erp-holistic.io", "dock123")
+    qa_hdr = await _login(client, "qa@erp-holistic.io", "qa123")
+
+    # 1. Non-Admin (even Department Head & Procurement) CANNOT create custom fields or apply presets (403)
+    for hdr in (head_hdr, proc_hdr, qa_hdr):
+        deny_create = await client.post(
+            "/api/schema/fields",
+            json={
+                "entity_type": "ITEM",
+                "field_key": "unauthorized_field",
+                "label": "Unauthorized",
+                "field_type": "TEXT",
+                "allowed_edit_roles": ["ADMIN"],
+            },
+            headers=hdr,
+        )
+        assert deny_create.status_code == 403
+
+        deny_preset = await client.post(
+            "/api/schema/apply-preset",
+            json={"preset_key": "PHARMACEUTICAL", "replace_existing": False},
+            headers=hdr,
+        )
+        assert deny_preset.status_code == 403
+
+    # 2. Admin applies PHARMACEUTICAL GMP industry preset in 1 click
+    preset_res = await client.post(
+        "/api/schema/apply-preset",
+        json={"preset_key": "PHARMACEUTICAL", "replace_existing": False},
+        headers=admin_hdr,
+    )
+    assert preset_res.status_code == 200
+    field_keys = {(f["entity_type"], f["field_key"]) for f in preset_res.json()}
+    assert ("ITEM", "amm_registration") in field_keys
+    assert ("STOCK_BATCH", "sterility_class") in field_keys
+
+    # 3. Field-level privilege enforcement:
+    # `amm_registration` on ITEM allows ONLY ["ADMIN", "QUALITY_LAB"].
+    # Procurement trying to set `amm_registration` when creating an item MUST be rejected with 403!
+    items = (await client.get("/api/master/items", headers=admin_hdr)).json()
+    cocoa_id = items[0]["id"]
+
+    proc_forbidden = await client.patch(
+        f"/api/master/items/{cocoa_id}",
+        json={"custom_attributes": {"amm_registration": "AMM-DZ-9999"}},
+        headers=proc_hdr,
+    )
+    assert proc_forbidden.status_code == 403
+
+    # Meanwhile Procurement CAN edit `active_ingredient` (allowed for ADMIN, QUALITY_LAB, PROCUREMENT)
+    proc_allowed = await client.patch(
+        f"/api/master/items/{cocoa_id}",
+        json={"custom_attributes": {"active_ingredient": "Paracetamol USP"}},
+        headers=proc_hdr,
+    )
+    assert proc_allowed.status_code == 200
+    assert proc_allowed.json()["custom_attributes"]["active_ingredient"] == "Paracetamol USP"
+
+    # And Admin CAN edit `amm_registration`
+    admin_allowed = await client.patch(
+        f"/api/master/items/{cocoa_id}",
+        json={"custom_attributes": {"amm_registration": "AMM-DZ-2026-088"}},
+        headers=admin_hdr,
+    )
+    assert admin_allowed.status_code == 200
+    assert admin_allowed.json()["custom_attributes"]["amm_registration"] == "AMM-DZ-2026-088"
+
+    # 4. Quality Lab CAN edit `sterility_class` on a StockBatch
+    batches = (await client.get("/api/inventory/batches", headers=qa_hdr)).json()
+    b_res = await client.patch(
+        f"/api/inventory/batches/{batches[0]['id']}/attributes",
+        json={"custom_attributes": {"sterility_class": "Grade A Sterile"}},
+        headers=qa_hdr,
+    )
+    assert b_res.status_code == 200
+    assert b_res.json()["custom_attributes"]["sterility_class"] == "Grade A Sterile"
+
+
+
 

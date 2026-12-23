@@ -30,6 +30,7 @@ from app.schemas import (
 )
 from app.security import record_audit, require_permission
 from app.services.ai_intelligence import post_ar_journal_entries
+from app.services.custom_fields import validate_custom_attributes_write
 
 router = APIRouter(prefix="/api/finance", tags=["Finance, AP/AR & SCF Subledger"])
 
@@ -156,7 +157,11 @@ async def create_customer(
     existing = (await db.execute(select(Customer).where(Customer.code == payload.code))).scalars().first()
     if existing:
         raise HTTPException(status_code=409, detail=f"Customer code '{payload.code}' already exists")
-    cust = Customer(**payload.model_dump())
+    data = payload.model_dump()
+    data["custom_attributes"] = await validate_custom_attributes_write(
+        db, current_user, "CUSTOMER", data.get("custom_attributes"), {}
+    )
+    cust = Customer(**data)
     db.add(cust)
     await db.flush()
     await record_audit(

@@ -17,6 +17,7 @@ from app.config import settings
 from app.models import (
     AuditLog,
     ConformityStatus,
+    CustomFieldDefinition,
     Customer,
     CustomerInvoice,
     InvoiceMatchStatus,
@@ -102,6 +103,7 @@ async def seed_database(db: AsyncSession) -> None:
                 "finance": True,
                 "ai_insights": True,
                 "rules_manage": True,
+                "schema_manage": True,
                 "audit_view": True,
                 "users_manage": True,
             },
@@ -121,6 +123,7 @@ async def seed_database(db: AsyncSession) -> None:
                 "finance": True,
                 "ai_insights": True,
                 "rules_manage": False,
+                "schema_manage": False,
                 "audit_view": True,
                 "users_manage": False,
             },
@@ -267,6 +270,22 @@ async def seed_database(db: AsyncSession) -> None:
                 value_type="bool",
                 description="Automatically set matched supplier invoices to APPROVED in Finance when no batch is blocked.",
             ),
+            SystemRule(
+                rule_key="industry_profile",
+                category="SCHEMA",
+                label="Active Industry Template Profile",
+                value="FOOD_BEVERAGE",
+                value_type="string",
+                description="Active multi-industry template (FOOD_BEVERAGE, PHARMACEUTICAL, MANUFACTURING_ELECTRONICS, COSMETICS_CHEMICALS).",
+            ),
+            SystemRule(
+                rule_key="company_name",
+                category="SCHEMA",
+                label="Organization Display Name",
+                value="MRIGLA Industrial Group",
+                value_type="string",
+                description="Customizable company name displayed across reports and industry templates.",
+            ),
         ]
     )
 
@@ -304,6 +323,7 @@ async def seed_database(db: AsyncSession) -> None:
         phone="+33 1 42 88 19 00",
         country="France",
         payment_terms_days=30,
+        custom_attributes={"iso_certification": "ISO 22000 / FSSC", "cold_chain_ready": True},
     )
     sup_bio = Supplier(
         code="SUP-002",
@@ -338,6 +358,7 @@ async def seed_database(db: AsyncSession) -> None:
         min_ph=6.8,
         max_ph=7.4,
         max_moisture=5.0,
+        custom_attributes={"storage_temp": "15–20°C Dry", "allergen_class": "None", "halal_cert": "HAL-DZ-2026-104"},
         shelf_life_days=365,
         min_stock_level=300.0,
         requires_coa=True,
@@ -1006,7 +1027,96 @@ async def seed_database(db: AsyncSession) -> None:
         ]
     )
 
-    # 13. Initial Audit Trail History
+    # 13. Initial Multi-Industry Custom Table Attributes (Default: Food & Beverage Profile)
+    db.add_all(
+        [
+            CustomFieldDefinition(
+                entity_type="ITEM",
+                field_key="storage_temp",
+                label="Storage Condition",
+                field_type="SELECT",
+                options=["Ambient", "15–20°C Dry", "2–8°C Cold Chain", "-18°C Frozen"],
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "DEPARTMENT_HEAD", "PROCUREMENT", "QUALITY_LAB"],
+                display_order=1,
+            ),
+            CustomFieldDefinition(
+                entity_type="ITEM",
+                field_key="allergen_class",
+                label="Allergen / Hazard Class",
+                field_type="TEXT",
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "QUALITY_LAB"],
+                display_order=2,
+            ),
+            CustomFieldDefinition(
+                entity_type="ITEM",
+                field_key="halal_cert",
+                label="Compliance / Halal Cert #",
+                field_type="TEXT",
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "QUALITY_LAB"],
+                display_order=3,
+            ),
+            CustomFieldDefinition(
+                entity_type="SUPPLIER",
+                field_key="iso_certification",
+                label="Quality Certification (ISO/GMP)",
+                field_type="TEXT",
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "DEPARTMENT_HEAD", "PROCUREMENT", "QUALITY_LAB"],
+                display_order=1,
+            ),
+            CustomFieldDefinition(
+                entity_type="SUPPLIER",
+                field_key="cold_chain_ready",
+                label="Cold-Chain Approved",
+                field_type="BOOLEAN",
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "QUALITY_LAB"],
+                display_order=2,
+            ),
+            CustomFieldDefinition(
+                entity_type="STOCK_BATCH",
+                field_key="storage_bay",
+                label="Cold-Room / Bay Location",
+                field_type="TEXT",
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "DEPARTMENT_HEAD", "QUALITY_LAB"],
+                display_order=1,
+            ),
+            CustomFieldDefinition(
+                entity_type="PURCHASE_ORDER",
+                field_key="incoterm",
+                label="Incoterm",
+                field_type="SELECT",
+                options=["EXW", "FOB", "CIF", "DDP", "Local Delivery"],
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "DEPARTMENT_HEAD", "PROCUREMENT"],
+                display_order=1,
+            ),
+            CustomFieldDefinition(
+                entity_type="CUSTOMER",
+                field_key="distribution_channel",
+                label="Distribution Channel",
+                field_type="SELECT",
+                options=["Wholesale", "Retail Chain", "Hospital / Clinic", "Industrial B2B"],
+                is_required=False,
+                show_in_table=True,
+                allowed_edit_roles=["ADMIN", "DEPARTMENT_HEAD", "FINANCE"],
+                display_order=1,
+            ),
+        ]
+    )
+
+    # 14. Initial Audit Trail History
     db.add_all(
         [
             AuditLog(

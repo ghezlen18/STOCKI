@@ -30,6 +30,7 @@ from app.schemas import (
     WarehouseUpdate,
 )
 from app.security import get_current_user, record_audit, require_permission
+from app.services.custom_fields import validate_custom_attributes_write
 from app.services.ocr_service import OCRService, check_provider_readiness
 from app.tasks.ocr_tasks import load_ocr_runtime_config
 
@@ -51,7 +52,11 @@ async def create_supplier(
     current_user: User = Depends(require_permission("procurement")),
     db: AsyncSession = Depends(get_db),
 ):
-    sup = Supplier(**payload.model_dump())
+    data = payload.model_dump()
+    data["custom_attributes"] = await validate_custom_attributes_write(
+        db, current_user, "SUPPLIER", data.get("custom_attributes"), {}
+    )
+    sup = Supplier(**data)
     db.add(sup)
     await db.flush()
     await record_audit(
@@ -78,6 +83,10 @@ async def update_supplier(
     if not sup:
         raise HTTPException(status_code=404, detail="Supplier not found")
     changes = payload.model_dump(exclude_unset=True)
+    if "custom_attributes" in changes:
+        changes["custom_attributes"] = await validate_custom_attributes_write(
+            db, current_user, "SUPPLIER", changes["custom_attributes"], sup.custom_attributes
+        )
     for k, v in changes.items():
         setattr(sup, k, v)
     await record_audit(
@@ -111,7 +120,11 @@ async def create_item(
     current_user: User = Depends(require_permission("procurement")),
     db: AsyncSession = Depends(get_db),
 ):
-    item = Item(**payload.model_dump())
+    data = payload.model_dump()
+    data["custom_attributes"] = await validate_custom_attributes_write(
+        db, current_user, "ITEM", data.get("custom_attributes"), {}
+    )
+    item = Item(**data)
     db.add(item)
     await db.flush()
     await record_audit(
@@ -140,6 +153,10 @@ async def update_item(
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
     changes = payload.model_dump(exclude_unset=True)
+    if "custom_attributes" in changes:
+        changes["custom_attributes"] = await validate_custom_attributes_write(
+            db, current_user, "ITEM", changes["custom_attributes"], item.custom_attributes
+        )
     for k, v in changes.items():
         setattr(item, k, v)
     await record_audit(

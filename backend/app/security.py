@@ -130,8 +130,8 @@ def user_has_permission(user: User, perm: str) -> bool:
         return True
     if perms.get(perm) is True:
         return True
-    # Chef de Département (`view_all`) can see all operational modules, except admin-only rules/users management
-    if perms.get("view_all") is True and perm not in ("rules_manage", "users_manage"):
+    # Chef de Département (`view_all`) can see all operational modules, except admin-only rules/schema/users management
+    if perms.get("view_all") is True and perm not in ("rules_manage", "schema_manage", "users_manage"):
         return True
     return False
 

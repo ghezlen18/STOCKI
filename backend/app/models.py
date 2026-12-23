@@ -170,6 +170,7 @@ class Supplier(Base):
     phone: Mapped[Optional[str]] = mapped_column(String(64))
     country: Mapped[Optional[str]] = mapped_column(String(80))
     payment_terms_days: Mapped[int] = mapped_column(Integer, default=30)
+    custom_attributes: Mapped[dict] = mapped_column(JSON, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
@@ -197,6 +198,7 @@ class Item(Base):
     shelf_life_days: Mapped[int] = mapped_column(Integer, default=180)
     min_stock_level: Mapped[float] = mapped_column(Float, default=100.0)
     requires_coa: Mapped[bool] = mapped_column(Boolean, default=True)
+    custom_attributes: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     quality_specs: Mapped[list["QualitySpec"]] = relationship(
@@ -252,6 +254,7 @@ class PurchaseOrder(Base):
     total_amount: Mapped[float] = mapped_column(Float, default=0.0)
     status: Mapped[POStatus] = mapped_column(Enum(POStatus), default=POStatus.ISSUED, index=True)
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    custom_attributes: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     supplier: Mapped["Supplier"] = relationship(back_populates="purchase_orders")
@@ -319,6 +322,7 @@ class StockBatch(Base):
         Enum(ConformityStatus), default=ConformityStatus.CONFORMING, index=True
     )
     block_reason: Mapped[Optional[str]] = mapped_column(Text)
+    custom_attributes: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     item: Mapped["Item"] = relationship(back_populates="stock_batches")
@@ -424,6 +428,7 @@ class Customer(Base):
     credit_limit: Mapped[float] = mapped_column(Float, default=5000000.0)
     payment_terms_days: Mapped[int] = mapped_column(Integer, default=30)
     avg_payment_delay_days: Mapped[int] = mapped_column(Integer, default=0)
+    custom_attributes: Mapped[dict] = mapped_column(JSON, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
@@ -466,4 +471,31 @@ class JournalEntry(Base):
     debit_amount: Mapped[float] = mapped_column(Float, default=0.0)
     credit_amount: Mapped[float] = mapped_column(Float, default=0.0)
     reconciled: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+# ---------------------------------------------------------------------------
+# Multi-Industry Extensible Schema Studio (Admin-Managed Custom Table Attributes)
+# ---------------------------------------------------------------------------
+
+class CustomFieldDefinition(Base):
+    """
+    Allows Admins to customize ERP table attributes dynamically for ANY industry
+    (Food, Pharma, Cosmetics, Manufacturing, Electronics...) with per-field RBAC edit controls.
+    """
+    __tablename__ = "custom_field_definitions"
+    __table_args__ = (UniqueConstraint("entity_type", "field_key", name="uq_entity_custom_field"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # ITEM | SUPPLIER | STOCK_BATCH | PURCHASE_ORDER | CUSTOMER
+    field_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    field_type: Mapped[str] = mapped_column(String(24), default="TEXT")  # TEXT | NUMBER | BOOLEAN | DATE | SELECT
+    options: Mapped[list] = mapped_column(JSON, default=list)  # Choices for SELECT
+    unit: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    is_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    show_in_table: Mapped[bool] = mapped_column(Boolean, default=True)
+    allowed_edit_roles: Mapped[list] = mapped_column(JSON, default=lambda: ["ADMIN"])
+    display_order: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
