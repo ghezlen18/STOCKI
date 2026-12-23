@@ -78,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!user?.role?.permissions) return [];
     const perms = user.role.permissions;
     if (perms["*"] === true || perms["view_all"] === true) {
-      return ["DELIVERY_NOTE", "COA", "INVOICE", "CUSTOMS"];
+      return ["PURCHASE_ORDER", "DELIVERY_NOTE", "COA", "INVOICE", "CUSTOMS"];
     }
     const list = perms["ocr_doc_types"];
     return Array.isArray(list) ? (list as OCRDocType[]) : [];

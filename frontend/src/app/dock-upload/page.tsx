@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Camera,
   CheckCircle2,
+  FileSpreadsheet,
   FileUp,
   FlaskConical,
   Loader2,
@@ -28,6 +29,7 @@ const DOC_TYPES: Array<{
   desc: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
+  { type: "PURCHASE_ORDER", label: "Purchase Order (Bon d'Achat)", desc: "Scan paper PO -> auto-creates PO", icon: FileSpreadsheet },
   { type: "DELIVERY_NOTE", label: "Delivery Note", desc: "Dock receiving & qty check", icon: Truck },
   { type: "COA", label: "Lab COA", desc: "Brix, pH & Moisture Quality Gate", icon: FlaskConical },
   { type: "INVOICE", label: "Supplier Invoice", desc: "3-Way Match & Finance AP", icon: Receipt },
@@ -191,10 +193,17 @@ export default function DockUploadPage() {
   };
 
   // One-click realistic scenario simulator for live Dock / QA demos
-  const runDemoScan = async (scenario: "clean_dn" | "fail_coa" | "discrepancy_inv") => {
+  const runDemoScan = async (scenario: "clean_po" | "clean_dn" | "fail_coa" | "discrepancy_inv") => {
     const po = pos.find((p) => String(p.id) === selectedPoId) || pos[0];
     const poNum = po?.po_number || "PO-2026-004";
-    if (scenario === "clean_dn") {
+    if (scenario === "clean_po") {
+      const newNum = `PO-2026-${Math.floor(200 + Math.random() * 799)}`;
+      const text = `Bon d'Achat No: ${newNum}\nSupplier: Atlas Agro Ingredients SAS\nSKU: RM-COCOA-01\nQuantity: 400\nUnit Price: 1250`;
+      const f = new File([text], `bon_achat_${newNum}.txt`, { type: "text/plain" });
+      setDocType("PURCHASE_ORDER");
+      setFile(f);
+      await handleUpload(f, "PURCHASE_ORDER");
+    } else if (scenario === "clean_dn") {
       const text = `Delivery Note DN-DEMO-${Date.now().toString().slice(-4)}\nPurchase Order: ${poNum}\nLot: LOT-OK-${Date.now().toString().slice(-4)}\nStatus: Intact`;
       const f = new File([text], "dock_delivery_clean.txt", { type: "text/plain" });
       setDocType("DELIVERY_NOTE");
@@ -244,7 +253,7 @@ export default function DockUploadPage() {
           <CardTitle>{t("step1DocType")}</CardTitle>
           <CardDescription>{t("step1Desc")}</CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <CardContent className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {visibleDocTypes.map(({ type, icon: Icon }) => {
             const active = docType === type;
             return (
@@ -412,6 +421,17 @@ export default function DockUploadPage() {
               {t("quickTestTitle")}
             </div>
             <div className="flex flex-wrap gap-2">
+              {permittedTypes.includes("PURCHASE_ORDER") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => runDemoScan("clean_po")}
+                >
+                  {t("simCleanPo")}
+                </Button>
+              )}
               {permittedTypes.includes("DELIVERY_NOTE") && (
                 <Button
                   type="button"

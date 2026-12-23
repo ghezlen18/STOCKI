@@ -339,7 +339,29 @@ async def test_duplicate_invoice_guard_upload_security_and_badges(client: AsyncC
     assert analytics.status_code == 200
     an_data = analytics.json()
     assert len(an_data["supplier_scorecards"]) >= 3
-    assert len(an_data["ocr_by_type"]) == 4
+    assert len(an_data["ocr_by_type"]) == 5
     assert len(an_data["warehouse_zones"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_scan_bon_achat_auto_creates_purchase_order(client: AsyncClient):
+    proc_hdr = await _login(client, "dock@erp-holistic.io", "dock123")
+    po_text = b"Bon d'Achat No: PO-2026-999\nSupplier: Atlas Agro Ingredients SAS\nSKU: RM-COCOA-01\nQuantity: 400\nUnit Price: 1250"
+    res = await client.post(
+        "/api/procurement/upload",
+        files={"file": ("bon_achat_999.txt", po_text, "text/plain")},
+        data={"doc_type": "PURCHASE_ORDER", "sync_mode": "true"},
+        headers=proc_hdr,
+    )
+    assert res.status_code == 202
+    doc = res.json()
+    assert doc["status"] == "APPROVED"
+    assert doc["rule_evaluation_json"]["routing_decision"] == "PO_AUTO_CREATED_FROM_SCAN"
+    assert doc["po_number"] == "PO-2026-999"
+
+    pos = (await client.get("/api/procurement/purchase-orders", headers=proc_hdr)).json()
+    created = next(p for p in pos if p["po_number"] == "PO-2026-999")
+    assert created["total_amount"] == 500000.0
+    assert created["status"] == "ISSUED"
 
 

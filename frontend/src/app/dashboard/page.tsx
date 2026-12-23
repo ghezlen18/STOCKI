@@ -23,6 +23,7 @@ import {
 import { api, DOC_TYPE_LABELS } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
 import { useLanguage } from "@/context/LanguageContext";
+import { MriglaLogo } from "@/components/MriglaLogo";
 import { AnalyticsSummary, DashboardSummary, OCRDocType } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
@@ -124,23 +125,65 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("dashTitle")}</h1>
-          <p className="text-sm text-slate-500 mt-0.5">{t("dashSubtitle")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load}>
-            <RefreshCw className="h-3.5 w-3.5" /> {t("refresh")}
-          </Button>
-          <Link href="/dock-upload">
-            <Button size="sm">
-              <Camera className="h-3.5 w-3.5" /> {t("dockUploadBtn")}
+      {/* Large Centered MRIGLA Brand Identity Hero Banner */}
+      <Card className="overflow-hidden border-[#CBD9E8] bg-gradient-to-b from-white via-white to-[#F2F6FA]">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#0F2942] via-[#10B981] to-[#0F2942]" />
+        <CardContent className="px-6 py-7 flex flex-col items-center text-center">
+          <div className="flex items-center justify-center gap-4">
+            <MriglaLogo size={64} className="shadow-md ring-2 ring-[#0F2942]/10" />
+            <div className="text-start">
+              <div className="flex items-center gap-2.5">
+                <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F2942]">
+                  {t("appName").replace(/\s*ERP$/i, "")}
+                </span>
+                <span className="inline-flex items-center rounded-full bg-[#059669] px-3 py-1 text-xs font-bold uppercase tracking-widest text-white shadow-sm">
+                  ERP
+                </span>
+              </div>
+              <div className="text-xs font-semibold uppercase tracking-widest text-slate-500 mt-0.5">
+                {t("appSubtitle")}
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-4 text-lg sm:text-xl font-bold text-[#0F2942] max-w-2xl">
+            {t("heroSlogan")}
+          </p>
+          <p className="mt-1 text-sm text-slate-500 max-w-2xl">
+            {t("heroSubSlogan")}
+          </p>
+
+          {/* Connected Departments Live Flow Strip */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+            <Link href="/procurement" className="rounded-full bg-[#EEF3F8] border border-[#CBD9E8] text-[#0F2942] px-3 py-1 hover:bg-[#DFE9F3] transition-colors">
+              {t("flowProc")}
+            </Link>
+            <ArrowRight className="h-3.5 w-3.5 text-[#10B981] rtl:rotate-180" />
+            <Link href="/ocr-review" className="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1 hover:bg-emerald-100 transition-colors">
+              {t("flowQa")}
+            </Link>
+            <ArrowRight className="h-3.5 w-3.5 text-[#10B981] rtl:rotate-180" />
+            <Link href="/inventory" className="rounded-full bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 hover:bg-amber-100 transition-colors">
+              {t("flowStock")}
+            </Link>
+            <ArrowRight className="h-3.5 w-3.5 text-[#10B981] rtl:rotate-180" />
+            <Link href="/finance" className="rounded-full bg-[#EEF3F8] border border-[#CBD9E8] text-[#0F2942] px-3 py-1 hover:bg-[#DFE9F3] transition-colors">
+              {t("flowFin")}
+            </Link>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <Link href="/dock-upload">
+              <Button size="md">
+                <Camera className="h-4 w-4 text-[#10B981]" /> {t("dockUploadBtn")}
+              </Button>
+            </Link>
+            <Button variant="outline" size="md" onClick={load}>
+              <RefreshCw className="h-4 w-4" /> {t("refresh")}
             </Button>
-          </Link>
-        </div>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Primary KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

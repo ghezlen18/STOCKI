@@ -140,7 +140,7 @@ def _build_extraction_prompt(doc_type: OCRDocType, po_context: Optional[dict[str
         f"You are an industrial ERP OCR extraction engine. Extract all procurement/lab fields from this {doc_type.value} document. "
         "Return strictly valid JSON (no markdown fences) with these exact keys:\n"
         "- document_number (string)\n"
-        "- doc_type (string: INVOICE | DELIVERY_NOTE | COA | CUSTOMS)\n"
+        "- doc_type (string: PURCHASE_ORDER | INVOICE | DELIVERY_NOTE | COA | CUSTOMS)\n"
         "- po_number (string or null)\n"
         "- supplier_name (string)\n"
         "- document_date (YYYY-MM-DD)\n"
@@ -526,6 +526,7 @@ def _parse_text_to_structured_json(
         or "Atlas Agro Ingredients"
     )
     prefix = {
+        OCRDocType.PURCHASE_ORDER: "PO",
         OCRDocType.INVOICE: "INV",
         OCRDocType.DELIVERY_NOTE: "DN",
         OCRDocType.COA: "COA",
@@ -533,10 +534,12 @@ def _parse_text_to_structured_json(
     }[doc_type]
 
     doc_num = (
-        _find_str(r"(?:Invoice|Document|Delivery|COA|Customs)\s*(?:No|Number|#)?[:.\s]+([A-Z]{2,5}-[0-9A-Z-]+)", raw_text)
+        _find_str(r"(?:Purchase\s*Order|Bon\s*d['’]Achat|Bon\s*de\s*Commande|Invoice|Document|Delivery|COA|Customs)\s*(?:No|Number|#)?[:.\s]+([A-Z]{2,5}-[0-9A-Z-]+)", raw_text)
         or _find_str(r"(?:Invoice|Document|Delivery|COA|Customs)\s*(?:No|Number|#)[:.\s]+([A-Z0-9-]+)", raw_text)
         or f"{prefix}-{today.strftime('%Y%m%d')}-{abs(hash(filename)) % 9000 + 1000}"
     )
+    if doc_type == OCRDocType.PURCHASE_ORDER and not _find_str(r"(PO-\d{4}-\d+)", raw_text):
+        po_number = doc_num
 
     lot_number = (
         _find_str(r"(?:Lot|Batch)\s*(?:No|Number|#)?[:\s]+([A-Z0-9-]+)", raw_text)
@@ -565,13 +568,16 @@ def _parse_text_to_structured_json(
         )
 
     if not line_items:
+        parsed_sku = _find_str(r"(?:SKU|Code|Article)[:\s]+([A-Z0-9-]+)", raw_text) or "RM-COCOA-01"
+        parsed_qty = _find_float(r"(?:Qty|Quantity|Quantit[eé])[:\s]*([0-9]+[.,]?[0-9]*)", raw_text) or 500.0
+        parsed_price = _find_float(r"(?:Unit\s*Price|Prix\s*Unitaire|Price)[:\s]*([0-9]+[.,]?[0-9]*)", raw_text) or 1250.0
         line_items.append(
             {
-                "sku": "RM-COCOA-01",
-                "name": "Organic Cocoa Powder 10-12%",
-                "quantity": 500.0,
+                "sku": parsed_sku,
+                "name": "Organic Cocoa Powder 10-12%" if parsed_sku == "RM-COCOA-01" else parsed_sku,
+                "quantity": parsed_qty,
                 "unit": "kg",
-                "unit_price": 8.5,
+                "unit_price": parsed_price,
             }
         )
 

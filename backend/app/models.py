@@ -49,6 +49,7 @@ class POStatus(str, enum.Enum):
 
 
 class OCRDocType(str, enum.Enum):
+    PURCHASE_ORDER = "PURCHASE_ORDER"
     INVOICE = "INVOICE"
     DELIVERY_NOTE = "DELIVERY_NOTE"
     COA = "COA"

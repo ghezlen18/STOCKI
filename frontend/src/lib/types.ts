@@ -1,5 +1,5 @@
 export type WarehouseType = "MAIN" | "BUFFER" | "BLOCKING_ZONE";
-export type OCRDocType = "INVOICE" | "DELIVERY_NOTE" | "COA" | "CUSTOMS";
+export type OCRDocType = "PURCHASE_ORDER" | "INVOICE" | "DELIVERY_NOTE" | "COA" | "CUSTOMS";
 export type OCRStatus = "PROCESSING" | "NEEDS_REVIEW" | "APPROVED" | "REJECTED";
 export type ConformityStatus = "CONFORMING" | "BLOCKED" | "DESTROYED" | "RECYCLED";
 export type InvoiceMatchStatus = "PENDING" | "MATCHED" | "DISCREPANCY";

@@ -36,6 +36,7 @@ from app.models import (
     QualitySpec,
     StockBatch,
     StockTransfer,
+    Supplier,
     SupplierInvoice,
     SystemRule,
     TransferReason,
@@ -357,6 +358,100 @@ class DecisionRulesEngine:
             evaluation["routing_decision"] = "NEEDS_HUMAN_REVIEW_LOW_CONFIDENCE"
             evaluation["actions_taken"].append(
                 f"Flagged for HITL review: OCR confidence {doc.confidence_score:.0%} < {rules.ocr_confidence_threshold:.0%}"
+            )
+            doc.rule_evaluation_json = evaluation
+            doc.processed_at = datetime.utcnow()
+            await self.db.flush()
+            return evaluation
+
+        # Step 1.5: OCR-Automated Purchase Order (Bon d'Achat) Creation — Zero Manual Typing!
+        if doc.doc_type == OCRDocType.PURCHASE_ORDER:
+            po_num = str(extracted.get("po_number") or extracted.get("document_number") or f"PO-OCR-{doc.id}")
+            existing_po = (
+                await self.db.execute(
+                    select(PurchaseOrder)
+                    .options(selectinload(PurchaseOrder.items))
+                    .where(PurchaseOrder.po_number == po_num)
+                )
+            ).scalars().first()
+
+            if existing_po:
+                doc.po_id = existing_po.id
+                created_po = existing_po
+                action_verb = "Linked to existing"
+            else:
+                sup_name = str(extracted.get("supplier_name") or "Scanned Supplier").strip()
+                sup = (
+                    await self.db.execute(select(Supplier).where(Supplier.name.ilike(f"%{sup_name[:20]}%")))
+                ).scalars().first()
+                if not sup:
+                    sup = Supplier(
+                        code=f"SUP-OCR-{doc.id}",
+                        name=sup_name,
+                        country="Algeria",
+                        payment_terms_days=30,
+                    )
+                    self.db.add(sup)
+                    await self.db.flush()
+
+                po_lines_data = extracted.get("line_items") or []
+                created_po = PurchaseOrder(
+                    po_number=po_num,
+                    supplier_id=sup.id,
+                    order_date=date.today(),
+                    expected_delivery_date=date.today() + timedelta(days=5),
+                    currency=str(extracted.get("currency") or "DZD"),
+                    total_amount=0.0,
+                    status=POStatus.ISSUED,
+                    notes=f"Auto-created from scanned Bon d'Achat (OCR Doc #{doc.id})",
+                )
+                self.db.add(created_po)
+                await self.db.flush()
+
+                running_total = 0.0
+                for li in po_lines_data:
+                    item_obj = await self._resolve_item(li, None)
+                    if not item_obj:
+                        item_obj = (await self.db.execute(select(Item).order_by(Item.id))).scalars().first()
+                    if not item_obj:
+                        continue
+                    qty_val = float(li.get("quantity", 1.0)) or 1.0
+                    price_val = float(li.get("unit_price", item_obj.standard_unit_price)) or item_obj.standard_unit_price
+                    self.db.add(
+                        POItem(
+                            po_id=created_po.id,
+                            item_id=item_obj.id,
+                            ordered_quantity=qty_val,
+                            received_quantity=0.0,
+                            unit_price=price_val,
+                        )
+                    )
+                    running_total += qty_val * price_val
+
+                created_po.total_amount = round(
+                    running_total or float(extracted.get("subtotal_amount", 0.0)), 2
+                )
+                doc.po_id = created_po.id
+                action_verb = "Auto-created"
+                self.db.add(
+                    AuditLog(
+                        actor_name="RULES_ENGINE",
+                        actor_role="SYSTEM",
+                        department="Procurement & Dock",
+                        action="PO_AUTO_CREATE_OCR",
+                        entity_type="PurchaseOrder",
+                        entity_id=created_po.po_number,
+                        summary=f"Auto-created Purchase Order {created_po.po_number} ({created_po.total_amount} {created_po.currency}) from scanned Bon d'Achat",
+                        details={"ocr_document_id": doc.id, "supplier": sup.name},
+                    )
+                )
+
+            doc.status = OCRStatus.APPROVED
+            evaluation["po_id"] = created_po.id
+            evaluation["po_number"] = created_po.po_number
+            evaluation["routing_decision"] = "PO_AUTO_CREATED_FROM_SCAN"
+            evaluation["actions_taken"].append(
+                f"{action_verb} Purchase Order {created_po.po_number} ({created_po.total_amount:,.2f} {created_po.currency}) — zero manual typing!"
             )
             doc.rule_evaluation_json = evaluation
             doc.processed_at = datetime.utcnow()

@@ -346,6 +346,7 @@ export const api = {
 };
 
 export const DOC_TYPE_LABELS: Record<OCRDocType, string> = {
+  PURCHASE_ORDER: "Purchase Order (Bon d'Achat)",
   DELIVERY_NOTE: "Delivery Note",
   INVOICE: "Supplier Invoice",
   COA: "Certificate of Analysis (COA)",
