@@ -771,7 +771,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     // Brand & Common
     appName: "مريڨلة ERP",
     appSubtitle: "التسيير الذكي للمشتريات، الجودة والمخزون",
-    heroSlogan: "امسح الورق، أتمت المصنع — كل شيء مريڨلة.",
+    heroSlogan: "امسح الورق، أتمت المصنع — كل حاجة مريڨلة.",
     heroSubSlogan: "قاعدة بيانات واحدة موحّدة تربط المشتريات، مخبر الجودة، مخزون FEFO والمالية — بدون إدخال يدوي.",
     flowProc: "1. المشتريات والاستلام",
     flowQa: "2. مخبر وبوابة الجودة",
