@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
+  Box,
   Boxes,
   CheckCircle2,
+  LayoutGrid,
   MapPin,
   Plus,
   RefreshCw,
@@ -15,6 +17,7 @@ import {
 import { api } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { StorageOptimizationSummary, Warehouse } from "@/lib/types";
+import { Warehouse3DMap } from "@/components/Warehouse3DMap";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
@@ -27,6 +30,7 @@ export function WarehouseStorageOptimizer({
 }) {
   const { t } = useLanguage();
   const [data, setData] = useState<StorageOptimizationSummary | null>(null);
+  const [mapMode, setMapMode] = useState<"3d" | "2d">("3d");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -297,19 +301,58 @@ export function WarehouseStorageOptimizer({
         </Card>
       )}
 
-      {/* Visual 2D Warehouse Floor Heatmap */}
+      {/* Interactive 3D Digital Twin OR 2D Warehouse Floor Heatmap */}
       {data && (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[#0F2942]">
-              <Boxes className="h-5 w-5 text-[#059669]" />
-              2D Warehouse Floor Map & Live Bin Fill Heatmap
-            </CardTitle>
-            <CardDescription>
-              Real-time slot occupancy, dock distance score (1 = dock bay → 10 = deep rack), and storage conditions.
-            </CardDescription>
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-[#0F2942]">
+                <Boxes className="h-5 w-5 text-[#059669]" />
+                {mapMode === "3d"
+                  ? "Interactive 3D Warehouse Digital Twin"
+                  : "2D Warehouse Floor Map & Live Bin Fill Heatmap"}
+              </CardTitle>
+              <CardDescription>
+                Real-time slot occupancy, dock distance score (1 = dock bay → 10 = deep rack), Cold-Chain chambers, Quarantine cage, and animated AI slotting paths.
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1 border border-slate-200 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMapMode("3d")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+                  mapMode === "3d"
+                    ? "bg-[#0F2942] text-white shadow-sm"
+                    : "text-slate-600 hover:text-[#0F2942]"
+                )}
+              >
+                <Box className={cn("h-3.5 w-3.5", mapMode === "3d" && "text-[#10B981]")} /> 3D Map
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapMode("2d")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+                  mapMode === "2d"
+                    ? "bg-[#0F2942] text-white shadow-sm"
+                    : "text-slate-600 hover:text-[#0F2942]"
+                )}
+              >
+                <LayoutGrid className={cn("h-3.5 w-3.5", mapMode === "2d" && "text-[#10B981]")} /> 2D Grid
+              </button>
+            </div>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <CardContent>
+            {mapMode === "3d" ? (
+              <Warehouse3DMap
+                bins={data.bins}
+                recommendations={data.recommendations}
+                onApplyMove={handleApplyMove}
+                busyId={busyId}
+              />
+            ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {data.bins.map((b) => {
               const isCold = b.storage_condition === "COLD_2_8C" || b.storage_condition === "FROZEN";
               const isQuar = b.storage_condition === "QUARANTINE" || b.warehouse_type === "BLOCKING_ZONE";
@@ -412,6 +455,8 @@ export function WarehouseStorageOptimizer({
                 </div>
               );
             })}
+            </div>
+            )}
           </CardContent>
         </Card>
       )}
