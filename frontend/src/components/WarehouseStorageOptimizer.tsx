@@ -128,20 +128,20 @@ export function WarehouseStorageOptimizer({
       {/* KPI Strip */}
       {data && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="border-t-4 border-t-[#0F2942]">
+          <Card className="border-t-4 border-t-brand">
             <CardContent className="p-4">
               <div className="text-xs font-semibold uppercase text-slate-500">{t("kpiTotalBins")}</div>
-              <div className="mt-1 text-2xl font-extrabold font-mono text-[#0F2942]">{data.total_bins}</div>
+              <div className="mt-1 text-2xl font-extrabold font-mono text-brand">{data.total_bins}</div>
               <div className="text-[11px] text-slate-500">
                 ABC SKUs: A={data.abc_breakdown.A || 0} · B={data.abc_breakdown.B || 0} · C={data.abc_breakdown.C || 0}
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-t-4 border-t-[#059669]">
+          <Card className="border-t-4 border-t-brand-accent-bg">
             <CardContent className="p-4">
               <div className="text-xs font-semibold uppercase text-slate-500">{t("kpiAvgFill")}</div>
-              <div className="mt-1 text-2xl font-extrabold font-mono text-[#059669]">{data.avg_fill_pct}%</div>
+              <div className="mt-1 text-2xl font-extrabold font-mono text-brand-accent-text">{data.avg_fill_pct}%</div>
               <div className="text-[11px] text-slate-500">Across active racks & chambers</div>
             </CardContent>
           </Card>
@@ -170,11 +170,11 @@ export function WarehouseStorageOptimizer({
 
       {/* Actionable Smart Storage Recommendations */}
       {data && (
-        <Card className="border-2 border-[#0F2942]/15">
+        <Card className="border-2 border-brand/15">
           <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-[#0F2942]">
-                <Sparkles className="h-5 w-5 text-[#059669]" />
+              <CardTitle className="flex items-center gap-2 text-brand">
+                <Sparkles className="h-5 w-5 text-brand-accent-text" />
                 {t("recsTitle")}
               </CardTitle>
               <CardDescription>{t("recsSubtitle")}</CardDescription>
@@ -278,9 +278,9 @@ export function WarehouseStorageOptimizer({
                         {rec.lot_number} ({rec.item_sku})
                       </span>
                     </div>
-                    <div className="font-bold text-sm text-[#0F2942]">{rec.title}</div>
+                    <div className="font-bold text-sm text-brand">{rec.title}</div>
                     <p className="text-xs text-slate-600">{rec.reason}</p>
-                    <div className="text-[11px] font-semibold text-[#059669]">{rec.estimated_benefit}</div>
+                    <div className="text-[11px] font-semibold text-brand-accent-text">{rec.estimated_benefit}</div>
                   </div>
                   {rec.recommended_bin_id && (
                     <Button
@@ -304,8 +304,8 @@ export function WarehouseStorageOptimizer({
         <Card>
           <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <CardTitle className="flex items-center gap-2 text-[#0F2942]">
-                <Boxes className="h-5 w-5 text-[#059669]" />
+              <CardTitle className="flex items-center gap-2 text-brand">
+                <Boxes className="h-5 w-5 text-brand-accent-text" />
                 {mapMode === "3d" ? t("map3dTitle") : t("map2dTitle")}
               </CardTitle>
               <CardDescription>
@@ -319,11 +319,11 @@ export function WarehouseStorageOptimizer({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
                   mapMode === "3d"
-                    ? "bg-[#0F2942] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#0F2942]"
+                    ? "bg-brand text-white shadow-sm"
+                    : "text-slate-600 hover:text-brand"
                 )}
               >
-                <Box className={cn("h-3.5 w-3.5", mapMode === "3d" && "text-[#10B981]")} /> {t("map3dBtn")}
+                <Box className={cn("h-3.5 w-3.5", mapMode === "3d" && "text-brand-accent")} /> {t("map3dBtn")}
               </button>
               <button
                 type="button"
@@ -331,11 +331,11 @@ export function WarehouseStorageOptimizer({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
                   mapMode === "2d"
-                    ? "bg-[#0F2942] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#0F2942]"
+                    ? "bg-brand text-white shadow-sm"
+                    : "text-slate-600 hover:text-brand"
                 )}
               >
-                <LayoutGrid className={cn("h-3.5 w-3.5", mapMode === "2d" && "text-[#10B981]")} /> {t("map2dBtn")}
+                <LayoutGrid className={cn("h-3.5 w-3.5", mapMode === "2d" && "text-brand-accent")} /> {t("map2dBtn")}
               </button>
             </div>
           </CardHeader>
@@ -369,8 +369,8 @@ export function WarehouseStorageOptimizer({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-[#0F2942]" />
-                        <span className="font-mono font-extrabold text-sm text-[#0F2942]">{b.code}</span>
+                        <MapPin className="h-4 w-4 text-brand" />
+                        <span className="font-mono font-extrabold text-sm text-brand">{b.code}</span>
                       </div>
                       <div className="text-xs font-semibold text-slate-700">{b.zone_name}</div>
                       <div className="text-[11px] text-slate-500">
@@ -408,7 +408,7 @@ export function WarehouseStorageOptimizer({
                       <span className="text-slate-600">
                         {b.used_units.toLocaleString()} / {b.max_capacity_units.toLocaleString()}
                       </span>
-                      <span className="font-bold text-[#0F2942]">{b.fill_pct}%</span>
+                      <span className="font-bold text-brand">{b.fill_pct}%</span>
                     </div>
                     <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
                       <div
@@ -418,7 +418,7 @@ export function WarehouseStorageOptimizer({
                             ? "bg-rose-600"
                             : b.fill_pct >= 60
                             ? "bg-amber-500"
-                            : "bg-[#059669]"
+                            : "bg-brand-accent-bg"
                         )}
                         style={{ width: `${Math.min(100, b.fill_pct)}%` }}
                       />
@@ -436,7 +436,7 @@ export function WarehouseStorageOptimizer({
                           className="rounded-lg bg-white/90 border border-slate-200 px-2.5 py-1.5 text-xs flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <div className="font-mono font-bold text-[#0F2942] truncate">{lot.lot_number}</div>
+                            <div className="font-mono font-bold text-brand truncate">{lot.lot_number}</div>
                             <div className="text-[10px] text-slate-500 truncate">
                               {lot.sku} · {lot.qc_stage_code}
                             </div>

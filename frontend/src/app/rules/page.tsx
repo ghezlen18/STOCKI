@@ -127,7 +127,7 @@ export default function RulesPage() {
     <div className="max-w-5xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-          <Sliders className="h-6 w-6 text-blue-600" />
+          <Sliders className="h-6 w-6 text-brand" />
           {t("rulesTitle")}
         </h1>
         <p className="text-sm text-slate-500 mt-0.5">
@@ -141,7 +141,7 @@ export default function RulesPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Cpu className="h-5 w-5 text-blue-600" />
+                <Cpu className="h-5 w-5 text-brand" />
                 {t("ocrEngineCardTitle")}
               </CardTitle>
               <CardDescription className="mt-1">
@@ -178,7 +178,7 @@ export default function RulesPage() {
                   className={cn(
                     "rounded-xl border p-3 text-left transition-all",
                     active
-                      ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
+                      ? "border-brand bg-brand-soft ring-2 ring-brand-accent/40"
                       : "border-slate-200 bg-white hover:border-slate-300"
                   )}
                 >
@@ -256,7 +256,7 @@ export default function RulesPage() {
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                  <Sparkles className="h-4 w-4 text-blue-600" />
+                  <Sparkles className="h-4 w-4 text-brand" />
                   Self-Test Complete on <span className="font-mono">{testResult.sample_file}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">

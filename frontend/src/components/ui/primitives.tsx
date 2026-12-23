@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-[0_1px_3px_rgba(15,41,66,0.04)]",
+        "rounded-2xl border border-[#D7E3F8] bg-white text-slate-900 shadow-[0_1px_3px_rgba(27,86,198,0.06)]",
         className
       )}
       {...props}
@@ -31,7 +31,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("text-base font-semibold leading-none tracking-tight text-[#0F2942]", className)}
+      className={cn("text-base font-bold leading-none tracking-tight text-brand", className)}
       {...props}
     />
   );
@@ -55,7 +55,7 @@ export function CardContent({
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "default" | "secondary" | "outline" | "destructive" | "success" | "ghost";
+  variant?: "default" | "solar" | "secondary" | "outline" | "destructive" | "success" | "ghost";
   size?: "sm" | "md" | "lg";
 }
 
@@ -66,12 +66,13 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variants: Record<string, string> = {
-    default: "bg-[#0F2942] text-white hover:bg-[#183D60] shadow-sm",
-    secondary: "bg-[#EEF3F8] text-[#0F2942] hover:bg-[#DFE9F3]",
-    outline: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:border-[#0F2942]/30",
+    default: "bg-brand text-white hover:bg-brand-hover shadow-sm",
+    solar: "bg-brand-accent-bg text-brand-accent-on-fill hover:bg-brand-accent-hover shadow-sm font-bold",
+    secondary: "bg-brand-soft text-brand hover:bg-brand-soft-hover",
+    outline: "border border-brand-border bg-white text-slate-800 hover:bg-brand-soft/60 hover:text-brand hover:border-brand/40",
     destructive: "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
-    success: "bg-[#059669] text-white hover:bg-[#047857] shadow-sm",
-    ghost: "text-slate-700 hover:bg-slate-100",
+    success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
+    ghost: "text-slate-700 hover:bg-brand-soft hover:text-brand",
   };
   const sizes: Record<string, string> = {
     sm: "h-8 px-3 text-xs rounded-lg",
@@ -81,7 +82,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-2 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand-accent focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none",
         variants[variant],
         sizes[size],
         className
@@ -96,14 +97,15 @@ export function Badge({
   variant = "neutral",
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & {
-  variant?: "neutral" | "success" | "warning" | "danger" | "info";
+  variant?: "neutral" | "success" | "warning" | "danger" | "info" | "solar";
 }) {
   const styles: Record<string, string> = {
     neutral: "bg-slate-100 text-slate-700 border-slate-200",
     success: "bg-emerald-50 text-emerald-700 border-emerald-200",
     warning: "bg-amber-50 text-amber-800 border-amber-200",
     danger: "bg-rose-50 text-rose-700 border-rose-200",
-    info: "bg-[#EEF3F8] text-[#0F2942] border-[#CBD9E8]",
+    info: "bg-brand-soft text-brand border-brand-border",
+    solar: "bg-brand-accent-soft text-brand-accent-text border-[#FDE047]",
   };
   return (
     <span
@@ -124,7 +126,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "flex h-9 w-full rounded-xl border border-slate-300 bg-white px-3 py-1 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#10B981]/25 disabled:bg-slate-50",
+        "flex h-9 w-full rounded-xl border border-brand-border bg-white px-3 py-1 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-accent/45 disabled:bg-slate-50",
         className
       )}
       {...props}

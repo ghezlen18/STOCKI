@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" fill="none">
+  <defs>
+    <!-- Crisp horizontal clip so K's diagonals terminate perfectly flush with capline (370.5) & baseline (475.5) -->
+    <clipPath id="k-bounds">
+      <rect x="760" y="370.5" width="110" height="105" />
+    </clipPath>
+  </defs>
+
+  <!-- Vibrant Royal Cobalt Background (#1B56C6) -->
+  <rect width="1200" height="675" fill="#1B56C6" />
+
+  <!-- Subtle tonal Royal Cobalt corner waves -->
+  <path d="M890 0H1200V240C1065 212 968 122 890 0Z" fill="#1445A8" opacity="0.52" />
+  <path d="M0 440C140 468 238 560 308 675H0V440Z" fill="#1445A8" opacity="0.52" />
+
+  <!-- Centered master group (+16px horizontal centering) -->
+  <g transform="translate(16, 0)">
+    <!-- ========================================================= -->
+    <!-- 1. ENGLISH WIDE GEOMETRIC DISPLAY "STOCKI" (Pure White)   -->
+    <!-- ========================================================= -->
+    <g id="english-stocki">
+      <!-- S (Wide sleek geometric tech display, cap 370.5 .. base 475.5) -->
+      <path
+        d="M446 382 H396 C377 382 372 390 372 401 C372 412 379 419 396 419 H424 C444 419 452 429 452 442 C452 456 441 464 422 464 H370"
+        stroke="#FFFFFF"
+        stroke-width="23"
+        stroke-linecap="butt"
+        stroke-linejoin="round"
+      />
+
+      <!-- T -->
+      <path
+        d="M468 382 H546 M507 382 V475.5"
+        stroke="#FFFFFF"
+        stroke-width="23"
+        stroke-linecap="butt"
+      />
+
+      <!-- O (Interlocks seamlessly with the sweeping Solar Yellow tail of Arabic و) -->
+      <rect
+        x="565"
+        y="382"
+        width="86"
+        height="82"
+        rx="41"
+        stroke="#FFFFFF"
+        stroke-width="23"
+      />
+
+      <!-- C -->
+      <path
+        d="M750 382 H708 C684 382 672 399 672 423 C672 447 684 464 708 464 H750"
+        stroke="#FFFFFF"
+        stroke-width="23"
+        stroke-linecap="butt"
+        stroke-linejoin="round"
+      />
+
+      <!-- K (Flush capline & baseline via clipPath) -->
+      <g clip-path="url(#k-bounds)">
+        <rect x="766" y="370.5" width="23" height="105" fill="#FFFFFF" />
+        <path
+          d="M852 364 L784 423 L854 482"
+          stroke="#FFFFFF"
+          stroke-width="23"
+          stroke-linecap="butt"
+          stroke-linejoin="miter"
+        />
+      </g>
+
+      <!-- I — Concept C's Vertical Barcode framed by Solar Yellow OCR Scanner Brackets -->
+      <g id="ocr-barcode-i">
+        <path
+          d="M866 384 V370.5 H881 M911 370.5 H926 V384 M866 462 V475.5 H881 M911 475.5 H926 V462"
+          stroke="#FFCA18"
+          stroke-width="4.5"
+          stroke-linecap="square"
+        />
+        <rect x="875" y="379" width="42" height="7" fill="#FFFFFF" />
+        <rect x="875" y="390" width="42" height="3.5" fill="#FFFFFF" />
+        <rect x="875" y="397" width="42" height="8.5" fill="#FFFFFF" />
+        <rect x="875" y="409.5" width="42" height="4" fill="#FFFFFF" />
+        <rect x="875" y="416.5" width="42" height="3" fill="#FFFFFF" />
+        <rect x="875" y="423.5" width="42" height="8" fill="#FFFFFF" />
+        <rect x="875" y="435.5" width="42" height="3.5" fill="#FFFFFF" />
+        <rect x="875" y="442.5" width="42" height="9.5" fill="#FFFFFF" />
+        <rect x="875" y="456" width="42" height="4" fill="#FFFFFF" />
+        <rect x="875" y="463" width="42" height="5" fill="#FFFFFF" />
+      </g>
+
+      <!-- SMART ERP Sub-Label -->
+      <text
+        x="926"
+        y="515"
+        text-anchor="end"
+        fill="#FFFFFF"
+        font-family="'Segoe UI', 'Plus Jakarta Sans', Arial, sans-serif"
+        font-size="21"
+        font-weight="800"
+        letter-spacing="8"
+        opacity="0.94"
+      >SMART ERP</text>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- 2. TIGHT ROYAL COBALT KNOCKOUT HALO FOR و → O INTERLOCK   -->
+    <!-- ========================================================= -->
+    <path
+      d="M661 290 C664 345 638 386 581 393"
+      stroke="#1B56C6"
+      stroke-width="38"
+      stroke-linecap="butt"
+    />
+
+    <!-- ========================================================= -->
+    <!-- 3. ARABIC GEOMETRIC "ستوكي" (Solar Yellow #FFCA18)        -->
+    <!-- ========================================================= -->
+    <g id="arabic-stocki">
+      <!-- س (Ascending stock-level bars: short -> medium -> tall) + ت + baseline into و -->
+      <path
+        d="M912 204 V302 C912 319 900 328 885 328 C870 328 858 319 858 302 V232 M858 302 C858 319 846 328 831 328 C816 328 804 319 804 302 V258 M804 302 C804 319 791 328 773 328 H656 M744 248 V328"
+        stroke="#FFCA18"
+        stroke-width="26"
+        stroke-linecap="butt"
+        stroke-linejoin="round"
+      />
+
+      <!-- Two crisp Solar Yellow square crate-dots above ت -->
+      <rect x="716" y="198" width="24" height="24" rx="2.5" fill="#FFCA18" />
+      <rect x="748" y="198" width="24" height="24" rx="2.5" fill="#FFCA18" />
+
+      <!-- و (Waw) — Outer Ring + Sweeping Tail Interlocking into White O -->
+      <circle
+        cx="617"
+        cy="283"
+        r="45"
+        stroke="#FFCA18"
+        stroke-width="26"
+      />
+      <path
+        d="M661 290 C664 345 638 386 588 392"
+        stroke="#FFCA18"
+        stroke-width="26"
+        stroke-linecap="butt"
+      />
+
+      <!-- Concept C Signature: Isometric Shipping Box inside و -->
+      <g id="box-in-waw">
+        <polygon points="617,257 639,269.5 617,282 595,269.5" fill="#FFCA18" />
+        <line x1="606" y1="263" x2="628" y2="275.5" stroke="#1B56C6" stroke-width="3.2" stroke-linecap="round" />
+        <polygon points="595,273 615,284.5 615,307 595,295.5" fill="#FFCA18" />
+        <polygon points="639,273 619,284.5 619,307 639,295.5" fill="#FFCA18" />
+      </g>
+
+      <!-- كـ (Kaaf) connected cleanly into lower-necked balanced ـي (Yaa) -->
+      <path
+        d="M506 184 L446 244"
+        stroke="#FFCA18"
+        stroke-width="26"
+        stroke-linecap="butt"
+      />
+      <path
+        d="M437 244 H504 C526 244 538 258 538 282 V294 C538 316 524 328 500 328 H372 V284 C372 269 362 260 347 260 C332 260 322 269 322 286 V344 C322 370 306 385 282 385 C258 385 244 370 244 344 V290"
+        stroke="#FFCA18"
+        stroke-width="26"
+        stroke-linecap="butt"
+        stroke-linejoin="round"
+      />
+
+      <!-- Two crisp Solar Yellow square crate-dots below ي -->
+      <rect x="252" y="416" width="25" height="25" rx="2.5" fill="#FFCA18" />
+      <rect x="285" y="416" width="25" height="25" rx="2.5" fill="#FFCA18" />
+    </g>
+  </g>
+</svg>

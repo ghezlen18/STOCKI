@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Crown,
   FlaskConical,
-  Layers,
   Loader2,
   Lock,
   Receipt,
@@ -15,8 +14,16 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { MriglaLogo } from "@/components/MriglaLogo";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+} from "@/components/ui/primitives";
 
 const DEMO_ACCOUNTS = [
   {
@@ -27,7 +34,7 @@ const DEMO_ACCOUNTS = [
     role: "ADMIN",
     access: "All modules + Rules Engine + Audit Trail + Users/Roles",
     icon: ShieldCheck,
-    color: "text-blue-600 bg-blue-50 border-blue-200",
+    color: "text-brand bg-brand-soft border-brand-border",
   },
   {
     label: "Chef de Département (See All)",
@@ -37,7 +44,7 @@ const DEMO_ACCOUNTS = [
     role: "DEPARTMENT_HEAD",
     access: "Executive Dashboard + Procurement + Quality + Finance + Audit Trail",
     icon: Crown,
-    color: "text-indigo-600 bg-indigo-50 border-indigo-200",
+    color: "text-brand-accent-text bg-brand-accent-soft border-[#FDE047]",
   },
   {
     label: "Procurement & Dock",
@@ -47,7 +54,7 @@ const DEMO_ACCOUNTS = [
     role: "PROCUREMENT",
     access: "Purchase Orders + Dock Scan & OCR Review (Delivery Notes & Customs)",
     icon: Truck,
-    color: "text-teal-600 bg-teal-50 border-teal-200",
+    color: "text-teal-700 bg-teal-50 border-teal-200",
   },
   {
     label: "Quality Control & Lab",
@@ -57,7 +64,7 @@ const DEMO_ACCOUNTS = [
     role: "QUALITY_LAB",
     access: "COA Lab Scan & Review + FEFO Inventory & Blocking Zone Disposition",
     icon: FlaskConical,
-    color: "text-rose-600 bg-rose-50 border-rose-200",
+    color: "text-rose-700 bg-rose-50 border-rose-200",
   },
   {
     label: "Finance & Accounts Payable",
@@ -67,7 +74,7 @@ const DEMO_ACCOUNTS = [
     role: "FINANCE",
     access: "Invoice Scan & Upload + Invoice HITL Review + 3-Way Match & Payment Queue",
     icon: Receipt,
-    color: "text-amber-600 bg-amber-50 border-amber-200",
+    color: "text-amber-700 bg-amber-50 border-amber-200",
   },
 ];
 
@@ -99,29 +106,34 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-8 gap-4">
+    <div className="min-h-screen bg-[#F4F7FC] flex flex-col items-center justify-center p-4 sm:p-8 gap-4">
       <div className="w-full max-w-5xl flex justify-end">
         <LanguageSwitcher />
       </div>
+
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Standard Credential Sign-in */}
-        <Card className="lg:col-span-5 shadow-md">
-          <CardHeader className="space-y-3 pb-4">
-            <div className="flex items-center gap-3">
-              <MriglaLogo size={46} />
-              <div>
-                <div className="flex items-center gap-2">
-                  <CardTitle className="text-xl font-extrabold tracking-tight text-[#0F2942]">
-                    {t("appName").replace(/\s*ERP$/i, "")}
-                  </CardTitle>
-                  <span className="inline-flex items-center rounded-full bg-[#059669] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                    ERP
-                  </span>
-                </div>
-                <CardDescription className="mt-0.5">{t("loginSubtitle")}</CardDescription>
-              </div>
+        {/* Left: STOCKI Royal Solar Brand Logo + Credential Sign-in */}
+        <Card className="lg:col-span-5 shadow-lg overflow-hidden border-brand-border">
+          {/* Full-Bleed STOCKI Royal Cobalt + Solar Yellow Logo Hero (Option E) */}
+          <div className="relative bg-[#1B56C6] overflow-hidden">
+            <img
+              src="/stocki-hybrid.svg"
+              alt="STOCKI / ستوكي Smart ERP Logo"
+              className="w-full h-44 sm:h-48 object-cover object-center"
+            />
+            <div className="h-1.5 w-full bg-[#FFCA18]" />
+          </div>
+
+          <CardHeader className="space-y-1 pb-3 pt-5">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-lg font-extrabold tracking-tight text-brand">
+                {t("appName")}
+              </CardTitle>
+              <Badge variant="solar">SMART ERP</Badge>
             </div>
+            <CardDescription>{t("loginSubtitle")}</CardDescription>
           </CardHeader>
+
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -156,24 +168,26 @@ export default function LoginPage() {
               <Button type="submit" size="lg" className="w-full" disabled={submitting}>
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t("authenticating")}
+                    <Loader2 className="h-4 w-4 animate-spin text-brand-accent" />{" "}
+                    {t("authenticating")}
                   </>
                 ) : (
                   <>
-                    <Lock className="h-4 w-4" /> {t("signInBtn")}
+                    <Lock className="h-4 w-4 text-brand-accent" /> {t("signInBtn")}
                   </>
                 )}
               </Button>
             </form>
 
-            <div className="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500">
+            <div className="mt-5 pt-4 border-t border-[#E5EEFD] text-xs text-slate-500">
               {t("auditFootnote")}
             </div>
           </CardContent>
         </Card>
 
         {/* Right: Quick One-Click Department Switcher */}
-        <Card className="lg:col-span-7 shadow-md">
+        <Card className="lg:col-span-7 shadow-md border-brand-border">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#1B56C6] via-[#FFCA18] to-[#1B56C6]" />
           <CardHeader>
             <CardTitle>{t("quickAccessTitle")}</CardTitle>
             <CardDescription>{t("quickAccessDesc")}</CardDescription>
@@ -191,21 +205,31 @@ export default function LoginPage() {
                     setPassword(acc.pass);
                     performLogin(acc.email, acc.pass);
                   }}
-                  className="w-full flex items-start gap-3.5 rounded-xl border border-slate-200 bg-white p-3.5 text-left transition-all hover:border-blue-400 hover:bg-blue-50/30 disabled:opacity-60"
+                  className="w-full flex items-start gap-3.5 rounded-xl border border-[#DCE7FB] bg-white p-3.5 text-left transition-all hover:border-brand hover:bg-brand-soft/60 disabled:opacity-60"
                 >
-                  <div className={`h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 ${acc.color}`}>
+                  <div
+                    className={`h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 ${acc.color}`}
+                  >
                     <Icon className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="font-bold text-sm text-slate-900">{acc.label}</span>
-                      <Badge variant={acc.role === "ADMIN" || acc.role === "DEPARTMENT_HEAD" ? "info" : "neutral"}>
+                      <Badge
+                        variant={
+                          acc.role === "ADMIN"
+                            ? "info"
+                            : acc.role === "DEPARTMENT_HEAD"
+                            ? "solar"
+                            : "neutral"
+                        }
+                      >
                         {acc.role}
                       </Badge>
                     </div>
                     <div className="text-xs text-slate-600 mt-0.5">{acc.access}</div>
                     <div className="text-[11px] font-mono text-slate-400 mt-1">
-                      {acc.name} • {acc.email} / {acc.pass}
+                      {acc.name} · {acc.email} / {acc.pass}
                     </div>
                   </div>
                 </button>

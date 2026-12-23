@@ -124,7 +124,7 @@ export default function SchemaStudioPage() {
       await loadAll();
       setBanner({
         type: "ok",
-        msg: `Applied industry template '${presetKey}' across MRIGLA ERP tables.`,
+        msg: `Applied industry template '${presetKey}' across STOCKI ERP tables.`,
       });
     } catch (e) {
       setBanner({ type: "err", msg: e instanceof Error ? e.message : "Preset apply failed" });
@@ -255,11 +255,11 @@ export default function SchemaStudioPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0F2942] px-3 py-1 text-[11px] font-bold text-white mb-2">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white mb-2">
+            <ShieldCheck className="h-3.5 w-3.5 text-brand-accent" />
             ADMIN ONLY · MULTI-INDUSTRY SCHEMA STUDIO
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F2942]">{t("schemaTitle")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand">{t("schemaTitle")}</h1>
           <p className="text-sm text-slate-500 mt-0.5">{t("schemaSubtitle")}</p>
         </div>
         <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
@@ -287,8 +287,8 @@ export default function SchemaStudioPage() {
           <CardHeader className="border-b border-slate-100">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2 text-[#0F2942]">
-                  <Factory className="h-5 w-5 text-[#059669]" />
+                <CardTitle className="flex items-center gap-2 text-brand">
+                  <Factory className="h-5 w-5 text-brand-accent-text" />
                   {t("schemaPresetsTitle")}
                 </CardTitle>
                 <CardDescription>{t("schemaPresetsDesc")}</CardDescription>
@@ -298,7 +298,7 @@ export default function SchemaStudioPage() {
                   type="checkbox"
                   checked={replaceOnPreset}
                   onChange={(e) => setReplaceOnPreset(e.target.checked)}
-                  className="accent-[#059669]"
+                  className="accent-brand"
                 />
                 {t("schemaReplaceToggle")}
               </label>
@@ -313,7 +313,7 @@ export default function SchemaStudioPage() {
                   className={cn(
                     "rounded-xl border p-4 flex flex-col justify-between gap-3 transition-all",
                     isActive
-                      ? "border-[#059669] bg-emerald-50/40 ring-2 ring-[#059669]/15"
+                      ? "border-brand bg-brand-soft/60 ring-2 ring-brand-accent/35"
                       : "border-slate-200 bg-white hover:border-slate-300"
                   )}
                 >
@@ -321,12 +321,12 @@ export default function SchemaStudioPage() {
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant={isActive ? "success" : "info"}>{preset.badge}</Badge>
                       {isActive && (
-                        <span className="text-[10px] font-bold uppercase text-[#059669]">
+                        <span className="text-[10px] font-bold uppercase text-brand-accent-text">
                           {t("schemaActiveBadge")}
                         </span>
                       )}
                     </div>
-                    <h3 className="text-sm font-bold text-[#0F2942]">{preset.name}</h3>
+                    <h3 className="text-sm font-bold text-brand">{preset.name}</h3>
                     <p className="text-xs text-slate-500 leading-relaxed">{preset.description}</p>
                     <div className="space-y-1 pt-1">
                       {preset.sample_fields.map((sf) => (
@@ -360,11 +360,11 @@ export default function SchemaStudioPage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
             studioMode === "fields"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <TableProperties className={cn("h-4 w-4", studioMode === "fields" ? "text-[#10B981]" : "text-slate-400")} />
+          <TableProperties className={cn("h-4 w-4", studioMode === "fields" ? "text-brand-accent" : "text-slate-400")} />
           {t("schemaModeFields")} ({fields.filter((f) => f.is_active).length})
         </button>
         <button
@@ -373,11 +373,11 @@ export default function SchemaStudioPage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
             studioMode === "stages"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <FlaskConical className={cn("h-4 w-4", studioMode === "stages" ? "text-[#10B981]" : "text-slate-400")} />
+          <FlaskConical className={cn("h-4 w-4", studioMode === "stages" ? "text-brand-accent" : "text-slate-400")} />
           {t("schemaModeStages")} ({stages.filter((s) => s.is_active).length})
         </button>
       </div>
@@ -391,10 +391,10 @@ export default function SchemaStudioPage() {
           </div>
 
           {showAddStage && (
-            <Card className="border-2 border-[#059669]/25">
+            <Card className="border-2 border-brand-accent-bg/25">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <FlaskConical className="h-4 w-4 text-[#059669]" />
+                  <FlaskConical className="h-4 w-4 text-brand-accent-text" />
                   {t("qcStageAddBtn")}
                 </CardTitle>
               </CardHeader>
@@ -452,7 +452,7 @@ export default function SchemaStudioPage() {
                           type="checkbox"
                           checked={stageAutoQuar}
                           onChange={(e) => setStageAutoQuar(e.target.checked)}
-                          className="accent-[#059669]"
+                          className="accent-brand"
                         />
                         {t("qcStageAutoQuar")}
                       </label>
@@ -460,8 +460,8 @@ export default function SchemaStudioPage() {
                   </div>
 
                   <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-                    <div className="text-xs font-bold text-[#0F2942] flex items-center gap-1.5">
-                      <Lock className="h-3.5 w-3.5 text-[#059669]" />
+                    <div className="text-xs font-bold text-brand flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5 text-brand-accent-text" />
                       {t("qcStageSignoffRoles")}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -472,7 +472,7 @@ export default function SchemaStudioPage() {
                             key={role}
                             className={cn(
                               "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
-                              checked ? "border-[#0F2942] bg-[#0F2942] text-white" : "border-slate-200 bg-white text-slate-600"
+                              checked ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-600"
                             )}
                           >
                             <input
@@ -480,7 +480,7 @@ export default function SchemaStudioPage() {
                               checked={checked}
                               disabled={role === "ADMIN"}
                               onChange={() => toggleStageRole(role)}
-                              className="accent-[#10B981]"
+                              className="accent-brand"
                             />
                             {role}
                           </label>
@@ -519,11 +519,11 @@ export default function SchemaStudioPage() {
                     <tr key={st.id} className={cn("hover:bg-slate-50", !st.is_active && "opacity-50")}>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2942] text-white text-xs font-bold">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand text-white text-xs font-bold">
                             {st.stage_order}
                           </span>
                           <div>
-                            <div className="font-bold text-[#0F2942]">{st.stage_name}</div>
+                            <div className="font-bold text-brand">{st.stage_name}</div>
                             <div className="font-mono text-xs text-slate-500">{st.stage_code}</div>
                           </div>
                         </div>
@@ -541,7 +541,7 @@ export default function SchemaStudioPage() {
                       <td className="px-4 py-3.5">
                         <div className="flex flex-wrap gap-1">
                           {(st.allowed_signoff_roles || []).map((r) => (
-                            <span key={r} className="rounded-md bg-[#EEF3F8] border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-[#0F2942]">
+                            <span key={r} className="rounded-md bg-brand-soft border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-brand">
                               {r}
                             </span>
                           ))}
@@ -585,11 +585,11 @@ export default function SchemaStudioPage() {
                 className={cn(
                   "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all",
                   active
-                    ? "bg-[#0F2942] text-white shadow-sm"
-                    : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+                    ? "bg-brand text-white shadow-sm"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
                 )}
               >
-                <TableProperties className={cn("h-4 w-4", active ? "text-[#10B981]" : "text-slate-400")} />
+                <TableProperties className={cn("h-4 w-4", active ? "text-brand-accent" : "text-slate-400")} />
                 {t(`ent_${ent.key}`)}
                 <span
                   className={cn(
@@ -611,11 +611,11 @@ export default function SchemaStudioPage() {
 
       {/* Create Custom Attribute Form */}
       {showAdd && (
-        <Card className="border-2 border-[#059669]/25">
+        <Card className="border-2 border-brand-accent-bg/25">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Layers className="h-4 w-4 text-[#059669]" />
-              {t("schemaAddFieldBtn")} — <span className="font-mono text-[#059669]">{activeEntity}</span>
+              <Layers className="h-4 w-4 text-brand-accent-text" />
+              {t("schemaAddFieldBtn")} — <span className="font-mono text-brand-accent-text">{activeEntity}</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -687,7 +687,7 @@ export default function SchemaStudioPage() {
                     type="checkbox"
                     checked={showInTable}
                     onChange={(e) => setShowInTable(e.target.checked)}
-                    className="accent-[#059669]"
+                    className="accent-brand"
                   />
                   {t("schemaShowTable")}
                 </label>
@@ -696,7 +696,7 @@ export default function SchemaStudioPage() {
                     type="checkbox"
                     checked={isRequired}
                     onChange={(e) => setIsRequired(e.target.checked)}
-                    className="accent-[#059669]"
+                    className="accent-brand"
                   />
                   Required Field
                 </label>
@@ -704,8 +704,8 @@ export default function SchemaStudioPage() {
 
               {/* Field-Level RBAC Role Selector */}
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-                <div className="text-xs font-bold text-[#0F2942] flex items-center gap-1.5">
-                  <Lock className="h-3.5 w-3.5 text-[#059669]" />
+                <div className="text-xs font-bold text-brand flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 text-brand-accent-text" />
                   {t("schemaAllowedRoles")}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -717,7 +717,7 @@ export default function SchemaStudioPage() {
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold cursor-pointer",
                           checked
-                            ? "border-[#0F2942] bg-[#0F2942] text-white"
+                            ? "border-brand bg-brand text-white"
                             : "border-slate-200 bg-white text-slate-600"
                         )}
                       >
@@ -726,7 +726,7 @@ export default function SchemaStudioPage() {
                           checked={checked}
                           disabled={role === "ADMIN"}
                           onChange={() => toggleRole(role)}
-                          className="accent-[#10B981]"
+                          className="accent-brand"
                         />
                         {role}
                       </label>
@@ -765,7 +765,7 @@ export default function SchemaStudioPage() {
               {entityFields.map((f) => (
                 <tr key={f.id} className={cn("hover:bg-slate-50", !f.is_active && "opacity-50")}>
                   <td className="px-4 py-3.5">
-                    <div className="font-bold text-[#0F2942]">
+                    <div className="font-bold text-brand">
                       {f.label} {f.unit && <span className="text-xs text-slate-400">({f.unit})</span>}
                     </div>
                     <div className="font-mono text-xs text-slate-500">
@@ -785,7 +785,7 @@ export default function SchemaStudioPage() {
                       {(f.allowed_edit_roles || []).map((r) => (
                         <span
                           key={r}
-                          className="rounded-md bg-[#EEF3F8] border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-[#0F2942]"
+                          className="rounded-md bg-brand-soft border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-brand"
                         >
                           {r}
                         </span>

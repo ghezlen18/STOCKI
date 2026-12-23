@@ -19,7 +19,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="MRIGLA ERP (مريڨلة ERP): Holistic Web-Based ERP with OCR-Automated Procurement, 3-Way Matching, Quality Gate, RBAC & Audit Trail.",
+    description="STOCKI ERP (ستوكي ERP): Precision Inventory, OCR-Automated Procurement, 3-Way Matching, Quality Gate, RBAC & Audit Trail.",
     lifespan=lifespan,
 )
 

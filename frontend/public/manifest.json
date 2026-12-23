@@ -1,11 +1,11 @@
 {
-  "name": "MRIGLA ERP — OCR Procurement & Quality",
-  "short_name": "MRIGLA ERP",
-  "description": "MRIGLA ERP: OCR-Automated Procurement, Quality Gate & FEFO Inventory.",
+  "name": "STOCKI ERP — Smart Inventory, OCR Procurement & Quality",
+  "short_name": "STOCKI ERP",
+  "description": "STOCKI ERP: Precision Inventory, OCR-Automated Procurement, 3-Way Matching & Quality Gate.",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#F6F7F9",
-  "theme_color": "#0F2942",
+  "background_color": "#F4F7FC",
+  "theme_color": "#1B56C6",
   "orientation": "any",
   "icons": [
     {

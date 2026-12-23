@@ -40,7 +40,7 @@ export default function AuditTrailPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <History className="h-6 w-6 text-blue-600" />
+            <History className="h-6 w-6 text-brand" />
             {t("auditTitle")}
           </h1>
           <p className="text-sm text-slate-500">

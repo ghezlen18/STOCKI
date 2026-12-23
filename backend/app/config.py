@@ -6,7 +6,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "MRIGLA ERP — OCR-Automated Procurement"
+    APP_NAME: str = "STOCKI ERP — Smart Inventory & OCR Procurement"
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
 

@@ -78,7 +78,7 @@ export default function UsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <Users className="h-6 w-6 text-blue-600" />
+            <Users className="h-6 w-6 text-brand" />
             {t("usersTitle")}
           </h1>
           <p className="text-sm text-slate-500">
@@ -200,7 +200,7 @@ export default function UsersPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-blue-600" />
+            <Shield className="h-4 w-4 text-brand" />
             {t("privilegeMatrixTitle")}
           </CardTitle>
           <CardDescription>{t("privilegeMatrixDesc")}</CardDescription>

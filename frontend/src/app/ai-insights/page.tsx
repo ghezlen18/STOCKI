@@ -138,11 +138,11 @@ export default function AIInsightsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0F2942] px-3 py-1 text-[11px] font-bold text-white mb-2">
-            <BrainCircuit className="h-3.5 w-3.5 text-[#10B981]" />
-            MRIGLA AI ENGINE
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white mb-2">
+            <BrainCircuit className="h-3.5 w-3.5 text-brand-accent" />
+            STOCKI AI ENGINE
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F2942]">{t("aiTitle")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand">{t("aiTitle")}</h1>
           <p className="text-sm text-slate-500 mt-0.5">{t("aiSubtitle")}</p>
         </div>
         <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
@@ -164,11 +164,11 @@ export default function AIInsightsPage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "radar"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <ShieldAlert className={cn("h-4 w-4", tab === "radar" ? "text-[#10B981]" : "text-rose-500")} />
+          <ShieldAlert className={cn("h-4 w-4", tab === "radar" ? "text-brand-accent" : "text-rose-500")} />
           {t("aiTabRadar")}
           {anomalies && anomalies.high_risk_count > 0 && (
             <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -183,11 +183,11 @@ export default function AIInsightsPage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "forecast"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <TrendingUp className={cn("h-4 w-4", tab === "forecast" ? "text-[#10B981]" : "text-emerald-600")} />
+          <TrendingUp className={cn("h-4 w-4", tab === "forecast" ? "text-brand-accent" : "text-emerald-600")} />
           {t("aiTabForecast")}
         </button>
 
@@ -197,11 +197,11 @@ export default function AIInsightsPage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "learning"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <Sparkles className={cn("h-4 w-4", tab === "learning" ? "text-[#10B981]" : "text-[#0F2942]")} />
+          <Sparkles className={cn("h-4 w-4", tab === "learning" ? "text-brand-accent" : "text-brand")} />
           {t("aiTabLearning")}
           <span className="rounded-full bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-[10px] font-bold">
             {corrections.length}
@@ -214,13 +214,13 @@ export default function AIInsightsPage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "ml"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <Cpu className={cn("h-4 w-4", tab === "ml" ? "text-[#10B981]" : "text-[#059669]")} />
+          <Cpu className={cn("h-4 w-4", tab === "ml" ? "text-brand-accent" : "text-brand-accent-text")} />
           {t("aiTabMl")}
-          <span className="rounded-full bg-[#059669]/15 text-[#059669] px-1.5 py-0.5 text-[10px] font-bold">
+          <span className="rounded-full bg-brand-accent-bg/15 text-brand-accent-text px-1.5 py-0.5 text-[10px] font-bold">
             {mlStatus?.models.length || 3}
           </span>
         </button>
@@ -231,11 +231,11 @@ export default function AIInsightsPage() {
         <div className="space-y-5">
           {/* Risk KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="border-t-4 border-t-[#0F2942]">
+            <Card className="border-t-4 border-t-brand">
               <CardContent className="p-5">
                 <div className="text-xs font-semibold uppercase text-slate-500">{t("aiRiskIndex")}</div>
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-3xl font-extrabold font-mono text-[#0F2942]">
+                  <span className="text-3xl font-extrabold font-mono text-brand">
                     {anomalies.overall_risk_index}
                   </span>
                   <span className="text-xs text-slate-400">/ 100</span>
@@ -276,10 +276,10 @@ export default function AIInsightsPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-t-4 border-t-[#059669]">
+            <Card className="border-t-4 border-t-brand-accent-bg">
               <CardContent className="p-5">
                 <div className="text-xs font-semibold uppercase text-slate-500">{t("aiExposure")}</div>
-                <div className="mt-2 text-2xl font-extrabold font-mono text-[#0F2942]">
+                <div className="mt-2 text-2xl font-extrabold font-mono text-brand">
                   {formatCurrency(totalExposure)}
                 </div>
                 <div className="mt-1 text-xs text-slate-500">Protected by automated holds</div>
@@ -329,10 +329,10 @@ export default function AIInsightsPage() {
                             {flag.entity_type}: {flag.entity_ref}
                           </span>
                         </div>
-                        <h3 className="text-base font-bold text-[#0F2942]">{flag.title}</h3>
+                        <h3 className="text-base font-bold text-brand">{flag.title}</h3>
                         <p className="text-sm text-slate-600">{flag.explanation}</p>
-                        <div className="mt-2 rounded-lg bg-[#EEF3F8] px-3 py-2 text-xs text-[#0F2942] font-medium flex items-center gap-2">
-                          <AlertTriangle className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                        <div className="mt-2 rounded-lg bg-brand-soft px-3 py-2 text-xs text-brand font-medium flex items-center gap-2">
+                          <AlertTriangle className="h-3.5 w-3.5 text-brand-accent-text shrink-0" />
                           <span>
                             <strong>{t("aiRecommendedAction")}:</strong> {flag.recommended_action}
                           </span>
@@ -340,7 +340,7 @@ export default function AIInsightsPage() {
                       </div>
                       <div className="lg:text-end shrink-0">
                         <div className="text-[11px] uppercase font-semibold text-slate-400">Impact</div>
-                        <div className="text-lg font-extrabold font-mono text-[#0F2942]">
+                        <div className="text-lg font-extrabold font-mono text-brand">
                           {formatCurrency(flag.amount_impact)}
                         </div>
                       </div>
@@ -352,7 +352,7 @@ export default function AIInsightsPage() {
           )}
 
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#059669] shrink-0" />
+            <Activity className="h-4 w-4 text-brand-accent-text shrink-0" />
             <span>{anomalies.model_notes}</span>
           </div>
         </div>
@@ -362,12 +362,12 @@ export default function AIInsightsPage() {
       {tab === "forecast" && forecast && (
         <div className="space-y-6">
           {/* Interactive What-If Scenario Simulator */}
-          <Card className="border-2 border-[#0F2942]/15 bg-gradient-to-br from-white via-white to-[#EEF3F8]/60">
+          <Card className="border-2 border-brand/15 bg-gradient-to-br from-white via-white to-brand-soft/60">
             <CardHeader className="border-b border-slate-100 pb-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <CardTitle className="flex items-center gap-2 text-[#0F2942]">
-                    <SlidersHorizontal className="h-5 w-5 text-[#059669]" />
+                  <CardTitle className="flex items-center gap-2 text-brand">
+                    <SlidersHorizontal className="h-5 w-5 text-brand-accent-text" />
                     {t("aiWhatIfTitle")}
                   </CardTitle>
                   <CardDescription>{t("aiWhatIfDesc")}</CardDescription>
@@ -392,7 +392,7 @@ export default function AIInsightsPage() {
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs font-semibold text-slate-700">
                     <span>{t("aiPriceShift")}</span>
-                    <span className="font-mono text-[#0F2942]">
+                    <span className="font-mono text-brand">
                       {simInput.price_shift_pct > 0 ? `+${simInput.price_shift_pct}%` : `${simInput.price_shift_pct}%`}
                     </span>
                   </div>
@@ -403,14 +403,14 @@ export default function AIInsightsPage() {
                     step={1}
                     value={simInput.price_shift_pct}
                     onChange={(e) => setSimInput((s) => ({ ...s, price_shift_pct: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-brand"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs font-semibold text-slate-700">
                     <span>{t("aiLeadDelay")}</span>
-                    <span className="font-mono text-[#0F2942]">+{simInput.lead_time_delay_days}d</span>
+                    <span className="font-mono text-brand">+{simInput.lead_time_delay_days}d</span>
                   </div>
                   <input
                     type="range"
@@ -419,14 +419,14 @@ export default function AIInsightsPage() {
                     step={1}
                     value={simInput.lead_time_delay_days}
                     onChange={(e) => setSimInput((s) => ({ ...s, lead_time_delay_days: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-brand"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs font-semibold text-slate-700">
                     <span>{t("aiDemandSurge")}</span>
-                    <span className="font-mono text-[#0F2942]">
+                    <span className="font-mono text-brand">
                       {simInput.demand_surge_pct > 0 ? `+${simInput.demand_surge_pct}%` : `${simInput.demand_surge_pct}%`}
                     </span>
                   </div>
@@ -437,14 +437,14 @@ export default function AIInsightsPage() {
                     step={5}
                     value={simInput.demand_surge_pct}
                     onChange={(e) => setSimInput((s) => ({ ...s, demand_surge_pct: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-brand"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs font-semibold text-slate-700">
                     <span>{t("aiCustomerDelay")}</span>
-                    <span className="font-mono text-[#0F2942]">+{simInput.customer_delay_days}d</span>
+                    <span className="font-mono text-brand">+{simInput.customer_delay_days}d</span>
                   </div>
                   <input
                     type="range"
@@ -453,19 +453,19 @@ export default function AIInsightsPage() {
                     step={5}
                     value={simInput.customer_delay_days}
                     onChange={(e) => setSimInput((s) => ({ ...s, customer_delay_days: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-brand"
                   />
                 </div>
               </div>
 
               {simResult && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
-                  <div className="rounded-xl bg-[#0F2942] text-white p-4">
+                  <div className="rounded-xl bg-brand text-white p-4">
                     <div className="text-xs text-slate-300 font-medium">{t("aiCashDelta")}</div>
                     <div
                       className={cn(
                         "mt-1 text-xl font-extrabold font-mono",
-                        simResult.cash_delta < 0 ? "text-rose-300" : "text-[#10B981]"
+                        simResult.cash_delta < 0 ? "text-rose-300" : "text-brand-accent"
                       )}
                     >
                       {simResult.cash_delta >= 0 ? "+" : ""}
@@ -508,7 +508,7 @@ export default function AIInsightsPage() {
                 <div>
                   <CardTitle>{t("aiCashFlowTitle")}</CardTitle>
                   <CardDescription>
-                    90d Net: <strong className="font-mono text-[#0F2942]">{formatCurrency(forecast.net_cash_90d)}</strong>{" "}
+                    90d Net: <strong className="font-mono text-brand">{formatCurrency(forecast.net_cash_90d)}</strong>{" "}
                     ({t("aiInflow")}: {formatCurrency(forecast.total_expected_inflow_90d)} · {t("aiOutflow")}:{" "}
                     {formatCurrency(forecast.total_expected_outflow_90d)})
                   </CardDescription>
@@ -519,7 +519,7 @@ export default function AIInsightsPage() {
               {forecast.cash_flow_buckets.map((b) => (
                 <div key={b.window} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-[#0F2942]">{b.window}</span>
+                    <span className="font-bold text-sm text-brand">{b.window}</span>
                     <Badge variant={b.net_cash_flow >= 0 ? "success" : "danger"}>
                       {b.net_cash_flow >= 0 ? "+" : ""}
                       {formatCurrency(b.net_cash_flow)}
@@ -535,7 +535,7 @@ export default function AIInsightsPage() {
                       </div>
                       <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
                         <div
-                          className="h-full bg-[#059669] rounded-full"
+                          className="h-full bg-brand-accent-bg rounded-full"
                           style={{ width: `${Math.min(100, (b.expected_inflow / maxCashBar) * 100)}%` }}
                         />
                       </div>
@@ -543,13 +543,13 @@ export default function AIInsightsPage() {
                     <div>
                       <div className="flex justify-between mb-1">
                         <span className="text-slate-600">{t("aiOutflow")}</span>
-                        <span className="font-mono font-semibold text-[#0F2942]">
+                        <span className="font-mono font-semibold text-brand">
                           {formatCurrency(b.expected_outflow)}
                         </span>
                       </div>
                       <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
                         <div
-                          className="h-full bg-[#0F2942] rounded-full"
+                          className="h-full bg-brand rounded-full"
                           style={{ width: `${Math.min(100, (b.expected_outflow / maxCashBar) * 100)}%` }}
                         />
                       </div>
@@ -582,7 +582,7 @@ export default function AIInsightsPage() {
                   {activeDemandList.map((d) => (
                     <tr key={d.item_id} className="hover:bg-slate-50">
                       <td className="px-4 py-3">
-                        <div className="font-bold text-[#0F2942]">{d.item_name}</div>
+                        <div className="font-bold text-brand">{d.item_name}</div>
                         <div className="font-mono text-xs text-slate-500">{d.sku}</div>
                       </td>
                       <td className="px-4 py-3 text-end font-mono font-semibold">
@@ -596,7 +596,7 @@ export default function AIInsightsPage() {
                         {d.forecast_30d} / {d.forecast_60d} / {d.forecast_90d}
                       </td>
                       <td className="px-4 py-3 text-end font-mono text-xs">
-                        <div className="font-bold text-[#0F2942]">
+                        <div className="font-bold text-brand">
                           {d.dynamic_reorder_point} {d.unit_of_measure}
                         </div>
                         <div className="text-slate-500">
@@ -606,7 +606,7 @@ export default function AIInsightsPage() {
                       <td className="px-4 py-3 text-end font-mono">
                         {d.suggested_order_qty > 0 ? (
                           <div>
-                            <div className="font-bold text-[#059669]">
+                            <div className="font-bold text-brand-accent-text">
                               +{d.suggested_order_qty} {d.unit_of_measure}
                             </div>
                             <div className="text-[11px] text-slate-500">
@@ -646,7 +646,7 @@ export default function AIInsightsPage() {
               {forecast.credit_alerts.map((ca) => (
                 <div key={ca.customer_id} className="rounded-xl border border-slate-200 p-4 space-y-2.5 bg-white">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-[#0F2942] truncate">{ca.customer_name}</span>
+                    <span className="font-bold text-sm text-brand truncate">{ca.customer_name}</span>
                     <Badge
                       variant={
                         ca.utilization_pct >= 80
@@ -692,7 +692,7 @@ export default function AIInsightsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-[#059669]" />
+                <Sparkles className="h-5 w-5 text-brand-accent-text" />
                 {t("aiLearningTitle")}
               </CardTitle>
               <CardDescription>{t("aiLearningDesc")}</CardDescription>
@@ -711,7 +711,7 @@ export default function AIInsightsPage() {
                   {corrections.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3">
-                        <div className="font-mono font-bold text-[#0F2942]">{c.field_name}</div>
+                        <div className="font-mono font-bold text-brand">{c.field_name}</div>
                         <div className="text-xs text-slate-500">
                           {c.doc_type} · Doc #{c.ocr_document_id}
                         </div>
@@ -736,7 +736,7 @@ export default function AIInsightsPage() {
                   {corrections.length === 0 && (
                     <tr>
                       <td colSpan={4} className="px-4 py-8 text-center text-slate-400 text-sm">
-                        No HITL corrections recorded yet. Edit any field in /ocr-review to train MRIGLA AI.
+                        No HITL corrections recorded yet. Edit any field in /ocr-review to train STOCKI AI.
                       </td>
                     </tr>
                   )}
@@ -749,7 +749,7 @@ export default function AIInsightsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BookOpenCheck className="h-5 w-5 text-[#0F2942]" />
+                <BookOpenCheck className="h-5 w-5 text-brand" />
                 {t("finTabScf")}
               </CardTitle>
             </CardHeader>
@@ -767,17 +767,17 @@ export default function AIInsightsPage() {
                   {journal.slice(0, 12).map((j) => (
                     <tr key={j.id} className="hover:bg-slate-50">
                       <td className="px-4 py-2.5 font-mono text-xs">
-                        <div className="font-bold text-[#0F2942]">{j.entry_ref}</div>
+                        <div className="font-bold text-brand">{j.entry_ref}</div>
                         <div className="text-slate-400">{j.entry_date}</div>
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="font-semibold text-slate-800 text-xs">{j.scf_account}</div>
                         <div className="text-[11px] text-slate-500">{j.description}</div>
                       </td>
-                      <td className="px-4 py-2.5 text-end font-mono text-xs font-semibold text-[#0F2942]">
+                      <td className="px-4 py-2.5 text-end font-mono text-xs font-semibold text-brand">
                         {j.debit_amount > 0 ? formatCurrency(j.debit_amount) : "—"}
                       </td>
-                      <td className="px-4 py-2.5 text-end font-mono text-xs font-semibold text-[#059669]">
+                      <td className="px-4 py-2.5 text-end font-mono text-xs font-semibold text-brand-accent-text">
                         {j.credit_amount > 0 ? formatCurrency(j.credit_amount) : "—"}
                       </td>
                     </tr>
@@ -792,10 +792,10 @@ export default function AIInsightsPage() {
       {/* TAB 4: TRAINED SCIKIT-LEARN ML MODELS & HELD-OUT EVALUATION METRICS */}
       {tab === "ml" && mlStatus && (
         <div className="space-y-5">
-          <Card className="border-2 border-[#0F2942]/15 bg-gradient-to-r from-[#0F2942] to-[#163B5C] text-white">
+          <Card className="border-2 border-brand/15 bg-gradient-to-r from-brand to-[#163B5C] text-white">
             <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-accent">
                   <Cpu className="h-3.5 w-3.5" /> {mlStatus.framework.toUpperCase()} · PERSISTED .JOBLIB ARTIFACTS
                 </div>
                 <h2 className="text-lg font-extrabold">
@@ -821,14 +821,14 @@ export default function AIInsightsPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {mlStatus.models.map((m) => (
-              <Card key={m.key} className="border-t-4 border-t-[#059669] flex flex-col justify-between">
+              <Card key={m.key} className="border-t-4 border-t-brand-accent-bg flex flex-col justify-between">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="success">{m.status}</Badge>
                     <span className="font-mono text-[11px] text-slate-500">{m.artifact_file}</span>
                   </div>
-                  <CardTitle className="text-base text-[#0F2942] mt-2">{m.name}</CardTitle>
-                  <CardDescription className="text-xs font-mono text-[#059669] font-semibold">
+                  <CardTitle className="text-base text-brand mt-2">{m.name}</CardTitle>
+                  <CardDescription className="text-xs font-mono text-brand-accent-text font-semibold">
                     {m.algorithm}
                   </CardDescription>
                 </CardHeader>
@@ -838,11 +838,11 @@ export default function AIInsightsPage() {
                     {Object.entries(m.metrics)
                       .filter(([k]) => !k.endsWith("_samples"))
                       .map(([k, val]) => (
-                        <div key={k} className="rounded-xl bg-[#EEF3F8] border border-slate-200 p-2.5">
+                        <div key={k} className="rounded-xl bg-brand-soft border border-slate-200 p-2.5">
                           <div className="text-[10px] font-bold uppercase text-slate-500">
                             {k.replace(/_/g, " ")}
                           </div>
-                          <div className="text-lg font-extrabold font-mono text-[#0F2942] mt-0.5">
+                          <div className="text-lg font-extrabold font-mono text-brand mt-0.5">
                             {k.includes("pct") ? `${val}%` : val}
                           </div>
                         </div>

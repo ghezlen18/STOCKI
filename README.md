@@ -1,8 +1,8 @@
-# MRIGLA ERP (مريڨلة ERP) — Holistic AI & OCR-Automated Web ERP
+# STOCKI ERP (ستوكي ERP) — Holistic AI & OCR-Automated Web ERP
 
-> **EN:** *Scan the paper, automate the factory — everything is MRIGLA.*  
-> **FR:** *Scannez le papier, automatisez l'usine — tout est MRIGLA.*  
-> **AR:** *امسح الورق، أتمت المصنع — كل حاجة مريڨلة.*
+> **EN:** *Zero Paperwork. Precision Stock. Intelligent Factory Operations.*  
+> **FR:** *Zéro papier. Stock de précision. Pilotage industriel intelligent.*  
+> **AR:** *بلا أوراق، مخزون دقيق — تسيير ذكي وموحد لكل عمليات المصنع.*
 
 An industry-agnostic, production-ready **Holistic Web ERP & Progressive Web App (PWA)** built around a single shared relational database uniting **Procurement, Quality Lab, Warehouse/Inventory (FEFO & 3D Digital Twin), Finance (AP/AR & Algerian SCF Accounting), AI Forecasting/Fraud Detection, Multi-Industry Schema Studio, and strict Role-Based Access Control (RBAC)**.
 

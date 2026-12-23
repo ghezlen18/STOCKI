@@ -10,7 +10,6 @@ import {
   FileSpreadsheet,
   History,
   LayoutDashboard,
-  Layers,
   LogOut,
   Menu,
   Package,
@@ -27,7 +26,7 @@ import { NavBadgeCounts } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { MriglaLogo } from "@/components/MriglaLogo";
+import { StockiIcon } from "@/components/StockiLogo";
 import { Badge, Button, Card, CardContent } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout, hasPermission, getHomeRoute } = useAuth();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const [badges, setBadges] = useState<NavBadgeCounts>({
     ocr_needs_review: 0,
     blocked_batches: 0,
@@ -112,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F7FC] text-sm text-brand font-medium">
         {t("authenticating")}
       </div>
     );
@@ -130,21 +129,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
+    <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Desktop Sidebar (RTL-safe logical positioning: start-0, border-e) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:start-0 border-e border-slate-200 bg-white z-30">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200">
-          <MriglaLogo size={40} />
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:start-0 border-e border-[#D7E3F8] bg-white z-30">
+        <div className="h-1 w-full bg-gradient-to-r from-[#1B56C6] via-[#FFCA18] to-[#1B56C6]" />
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-[#E5EEFD]">
+          <StockiIcon size={40} />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-[#0F2942] text-sm tracking-tight leading-tight truncate">
-                {t("appName").replace(/\s*ERP$/i, "")}
+              <span className="font-extrabold text-brand text-base tracking-tight leading-tight truncate">
+                {locale === "ar" ? "ستوكي" : "STOCKI"}
               </span>
-              <span className="inline-flex items-center rounded-full bg-[#059669] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+              <span className="inline-flex items-center rounded-full bg-brand-accent-bg px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-brand-accent-on-fill shadow-xs">
                 ERP
               </span>
             </div>
-            <div className="text-[11px] font-medium text-slate-500 truncate mt-0.5">{t("appSubtitle")}</div>
+            <div className="text-[11px] font-medium text-slate-500 truncate mt-0.5">
+              {t("appSubtitle")}
+            </div>
           </div>
         </div>
 
@@ -173,12 +175,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-[#0F2942] text-white shadow-sm"
-                    : "text-slate-600 hover:bg-[#EEF3F8] hover:text-[#0F2942]"
+                    ? "bg-brand text-white shadow-sm"
+                    : "text-slate-600 hover:bg-brand-soft hover:text-brand"
                 )}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon className={cn("h-4 w-4 shrink-0", active ? "text-[#10B981]" : "text-slate-400")} />
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      active ? "text-brand-accent" : "text-slate-400"
+                    )}
+                  />
                   <span className="truncate">{t(item.labelKey)}</span>
                 </span>
                 {badgeCount > 0 && (
@@ -187,7 +194,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       "inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
                       badgeDanger
                         ? "bg-rose-600 text-white"
-                        : "bg-amber-100 text-amber-800 border border-amber-300"
+                        : active
+                        ? "bg-brand-accent-bg text-brand-accent-on-fill"
+                        : "bg-brand-accent-soft text-brand-accent-text border border-[#FDE047]"
                     )}
                   >
                     {badgeCount}
@@ -199,19 +208,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {offline && (
-          <div className="mx-3 mb-2 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-semibold text-amber-900 flex items-center gap-2">
-            <WifiOff className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+          <div className="mx-3 mb-2 rounded-lg bg-brand-accent-soft border border-[#FDE047] px-3 py-2 text-[11px] font-semibold text-brand-deep flex items-center gap-2">
+            <WifiOff className="h-3.5 w-3.5 text-brand-accent-text shrink-0" />
             {t("offlineBanner")}
           </div>
         )}
 
         {/* Signed-in Department Identity & Switcher */}
-        <div className="p-4 border-t border-slate-200 space-y-2.5">
-          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-            <div className="text-xs font-bold text-slate-900 truncate">{user.full_name}</div>
-            <div className="text-[11px] text-slate-500 truncate">{user.department}</div>
+        <div className="p-4 border-t border-[#E5EEFD] space-y-2.5">
+          <div className="rounded-xl bg-brand-soft/60 border border-brand-border/70 p-3">
+            <div className="text-xs font-bold text-brand-deep truncate">{user.full_name}</div>
+            <div className="text-[11px] text-slate-600 truncate">{user.department}</div>
             <div className="mt-1.5">
-              <Badge variant={user.role?.name === "ADMIN" || user.role?.name === "DEPARTMENT_HEAD" ? "info" : "neutral"}>
+              <Badge
+                variant={
+                  user.role?.name === "ADMIN" || user.role?.name === "DEPARTMENT_HEAD"
+                    ? "solar"
+                    : "info"
+                }
+              >
                 {user.role?.name || "USER"}
               </Badge>
             </div>
@@ -223,24 +238,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile / Tablet Top Bar */}
-      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 backdrop-blur px-3 py-2.5">
+      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#D7E3F8] bg-white/95 backdrop-blur px-3 py-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F2942] hover:bg-[#EEF3F8] shrink-0"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-brand-border bg-white text-brand hover:bg-brand-soft shrink-0"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <MriglaLogo size={32} />
+          <StockiIcon size={32} />
           <div className="min-w-0">
-            <div className="font-bold text-[#0F2942] text-xs leading-none truncate">
+            <div className="font-bold text-brand text-xs leading-none truncate">
               {user.full_name}
             </div>
-            <div className="text-[10px] text-slate-500 truncate">
-              {user.role?.name}
-            </div>
+            <div className="text-[10px] text-slate-500 truncate">{user.role?.name}</div>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -248,9 +261,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {hasPermission("dock_upload") && (
             <Link
               href="/dock-upload"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#0F2942] px-2.5 py-1.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-semibold text-white"
             >
-              <Camera className="h-3.5 w-3.5 text-[#10B981]" />
+              <Camera className="h-3.5 w-3.5 text-brand-accent" />
               <span className="hidden sm:inline">{t("quickScan")}</span>
             </Link>
           )}
@@ -264,19 +277,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-[#0F2942]/45 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-brand-deep/45 backdrop-blur-[1px]"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl border-e border-slate-200 h-full">
-            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl border-e border-[#D7E3F8] h-full">
+            <div className="h-1 w-full bg-gradient-to-r from-[#1B56C6] via-[#FFCA18] to-[#1B56C6]" />
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#E5EEFD]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <MriglaLogo size={34} />
+                <StockiIcon size={34} />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-[#0F2942] text-sm truncate">
-                      {t("appName").replace(/\s*ERP$/i, "")}
+                    <span className="font-extrabold text-brand text-sm truncate">
+                      {locale === "ar" ? "ستوكي" : "STOCKI"}
                     </span>
-                    <span className="inline-flex items-center rounded-full bg-[#059669] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                    <span className="inline-flex items-center rounded-full bg-brand-accent-bg px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-brand-accent-on-fill">
                       ERP
                     </span>
                   </div>
@@ -287,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close navigation menu"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-brand-soft hover:text-brand"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -314,12 +328,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn(
                       "flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                       active
-                        ? "bg-[#0F2942] text-white shadow-sm"
-                        : "text-slate-600 hover:bg-[#EEF3F8] hover:text-[#0F2942]"
+                        ? "bg-brand text-white shadow-sm"
+                        : "text-slate-600 hover:bg-brand-soft hover:text-brand"
                     )}
                   >
                     <span className="flex items-center gap-3 min-w-0">
-                      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-[#10B981]" : "text-slate-400")} />
+                      <Icon
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          active ? "text-brand-accent" : "text-slate-400"
+                        )}
+                      />
                       <span className="truncate">{t(item.labelKey)}</span>
                     </span>
                     {badgeCount > 0 && (
@@ -328,7 +347,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           "inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
                           badgeDanger
                             ? "bg-rose-600 text-white"
-                            : "bg-amber-100 text-amber-800 border border-amber-300"
+                            : active
+                            ? "bg-brand-accent-bg text-brand-accent-on-fill"
+                            : "bg-brand-accent-soft text-brand-accent-text border border-[#FDE047]"
                         )}
                       >
                         {badgeCount}
@@ -339,12 +360,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               })}
             </nav>
 
-            <div className="p-4 border-t border-slate-200 space-y-2.5">
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                <div className="text-xs font-bold text-slate-900 truncate">{user.full_name}</div>
-                <div className="text-[11px] text-slate-500 truncate">{user.department}</div>
+            <div className="p-4 border-t border-[#E5EEFD] space-y-2.5">
+              <div className="rounded-xl bg-brand-soft/60 border border-brand-border/70 p-3">
+                <div className="text-xs font-bold text-brand-deep truncate">{user.full_name}</div>
+                <div className="text-[11px] text-slate-600 truncate">{user.department}</div>
                 <div className="mt-1.5">
-                  <Badge variant={user.role?.name === "ADMIN" || user.role?.name === "DEPARTMENT_HEAD" ? "info" : "neutral"}>
+                  <Badge
+                    variant={
+                      user.role?.name === "ADMIN" || user.role?.name === "DEPARTMENT_HEAD"
+                        ? "solar"
+                        : "info"
+                    }
+                  >
                     {user.role?.name || "USER"}
                   </Badge>
                 </div>
@@ -371,7 +398,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div>
                   <h2 className="text-lg font-bold text-rose-900">{t("accessRestricted")}</h2>
                   <p className="text-sm text-rose-700 mt-1">
-                    <strong>{user.department}</strong> (<span className="font-mono">{user.role?.name}</span>)
+                    <strong>{user.department}</strong> (
+                    <span className="font-mono">{user.role?.name}</span>)
                   </p>
                 </div>
                 <div className="flex justify-center gap-2 flex-wrap">
@@ -389,7 +417,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile / Tablet Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white flex justify-around py-1.5 px-1">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#D7E3F8] bg-white flex justify-around py-1.5 px-1">
         {allowedNav.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
@@ -399,7 +427,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-lg text-[11px] font-semibold",
-                active ? "text-[#0F2942] bg-[#EEF3F8]" : "text-slate-500"
+                active ? "text-brand bg-brand-soft" : "text-slate-500"
               )}
             >
               <Icon className="h-4 w-4" />

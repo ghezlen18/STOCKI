@@ -349,11 +349,11 @@ function InventoryContent() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             viewMode === "batches"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <Package className={cn("h-4 w-4", viewMode === "batches" ? "text-[#10B981]" : "text-slate-400")} />
+          <Package className={cn("h-4 w-4", viewMode === "batches" ? "text-brand-accent" : "text-slate-400")} />
           {t("invViewBatches")} ({batches.length})
         </button>
         <button
@@ -362,11 +362,11 @@ function InventoryContent() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             viewMode === "optimizer"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <Boxes className={cn("h-4 w-4", viewMode === "optimizer" ? "text-[#10B981]" : "text-slate-400")} />
+          <Boxes className={cn("h-4 w-4", viewMode === "optimizer" ? "text-brand-accent" : "text-slate-400")} />
           {t("invViewOptimizer")}
         </button>
       </div>
@@ -384,10 +384,10 @@ function InventoryContent() {
 
       {/* Multi-Stage Production Conversion Card (Raw -> Semi-Finished -> Final) */}
       {showProduce && (
-        <Card className="border-2 border-[#059669]/30 bg-emerald-50/20">
+        <Card className="border-2 border-brand-accent-bg/30 bg-emerald-50/20">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base text-[#0F2942]">
-              <Factory className="h-4 w-4 text-[#059669]" />
+            <CardTitle className="flex items-center gap-2 text-base text-brand">
+              <Factory className="h-4 w-4 text-brand-accent-text" />
               {t("produceStageBtn")}
             </CardTitle>
             <CardDescription>
@@ -465,11 +465,11 @@ function InventoryContent() {
 
       {/* Internal Quality Lab Inspection Modal Card */}
       {inspectBatch && (
-        <Card className="border-2 border-[#0F2942] bg-[#EEF3F8]/40">
+        <Card className="border-2 border-brand bg-brand-soft/40">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-base text-[#0F2942]">
-                <FlaskConical className="h-4 w-4 text-[#059669]" />
+              <CardTitle className="flex items-center gap-2 text-base text-brand">
+                <FlaskConical className="h-4 w-4 text-brand-accent-text" />
                 Internal Quality Lab Inspection — {inspectBatch.lot_number} ({inspectBatch.qc_stage_code})
               </CardTitle>
               <CardDescription>
@@ -485,7 +485,7 @@ function InventoryContent() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {Object.entries(inspectValues).map(([param, val]) => (
                   <div key={param}>
-                    <label className="text-xs font-bold uppercase text-[#0F2942]">{param}</label>
+                    <label className="text-xs font-bold uppercase text-brand">{param}</label>
                     <Input
                       type="number"
                       step="any"
@@ -528,10 +528,10 @@ function InventoryContent() {
 
       {/* FEFO Production Picking Card */}
       {showConsume && (
-        <Card className="border-blue-300 bg-blue-50/30">
+        <Card className="border-brand-border bg-brand-soft/50">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <PackageMinus className="h-4 w-4 text-blue-600" />
+              <PackageMinus className="h-4 w-4 text-brand" />
               {t("fefoPickTitle")}
             </CardTitle>
             <CardDescription>{t("fefoPickDesc")}</CardDescription>
@@ -588,7 +588,7 @@ function InventoryContent() {
 
       {/* Warehouse Transfer Modal Card */}
       {transferBatch && (
-        <Card className="border-indigo-300 bg-indigo-50/40">
+        <Card className="border-brand-border bg-brand-soft/50">
           <CardHeader>
             <CardTitle className="text-sm">
               Transfer Batch {transferBatch.lot_number} ({transferBatch.quantity} {transferBatch.item?.unit_of_measure}) from {transferBatch.warehouse?.name}
@@ -733,7 +733,7 @@ function InventoryContent() {
                         <button
                           type="button"
                           onClick={() => setSelectedBatch(b)}
-                          className="font-mono font-bold text-slate-900 hover:text-blue-600 hover:underline"
+                          className="font-mono font-bold text-slate-900 hover:text-brand hover:underline"
                         >
                           {b.lot_number}
                         </button>
@@ -751,7 +751,7 @@ function InventoryContent() {
                       <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                         <span className="text-xs font-mono text-slate-500">{b.item?.sku}</span>
                         {b.qc_stage_code && (
-                          <span className="rounded bg-[#0F2942] px-1.5 py-0.5 text-[10px] font-mono font-bold text-white">
+                          <span className="rounded bg-brand px-1.5 py-0.5 text-[10px] font-mono font-bold text-white">
                             {b.qc_stage_code}
                           </span>
                         )}
@@ -785,8 +785,8 @@ function InventoryContent() {
                           {b.warehouse?.warehouse_type}
                         </Badge>
                         {b.bin && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F2942]">
-                            <MapPin className="h-2.5 w-2.5 text-[#059669]" /> {b.bin.code}
+                          <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand">
+                            <MapPin className="h-2.5 w-2.5 text-brand-accent-text" /> {b.bin.code}
                           </span>
                         )}
                       </div>
@@ -818,7 +818,7 @@ function InventoryContent() {
                             variant="outline"
                             onClick={() => setTraceBatchId(b.id)}
                           >
-                            <GitBranch className="h-3.5 w-3.5 text-[#059669]" /> {t("traceRecallBtn")}
+                            <GitBranch className="h-3.5 w-3.5 text-brand-accent-text" /> {t("traceRecallBtn")}
                           </Button>
                           <Button
                             size="sm"
@@ -860,7 +860,7 @@ function InventoryContent() {
                             variant="outline"
                             onClick={() => setTraceBatchId(b.id)}
                           >
-                            <GitBranch className="h-3.5 w-3.5 text-[#059669]" /> {t("traceRecallBtn")}
+                            <GitBranch className="h-3.5 w-3.5 text-brand-accent-text" /> {t("traceRecallBtn")}
                           </Button>
                           {isConforming && (
                             <Button

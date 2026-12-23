@@ -23,7 +23,6 @@ import {
 import { api, DOC_TYPE_LABELS } from "@/lib/api";
 import { exportToCsv, printReport } from "@/lib/export";
 import { useLanguage } from "@/context/LanguageContext";
-import { MriglaLogo } from "@/components/MriglaLogo";
 import { AnalyticsSummary, DashboardSummary, OCRDocType } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
@@ -125,57 +124,66 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Large Centered MRIGLA Brand Identity Hero Banner */}
-      <Card className="overflow-hidden border-[#CBD9E8] bg-gradient-to-b from-white via-white to-[#F2F6FA]">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#0F2942] via-[#10B981] to-[#0F2942]" />
-        <CardContent className="px-6 py-7 flex flex-col items-center text-center">
-          <div className="flex items-center justify-center gap-4">
-            <MriglaLogo size={64} className="shadow-md ring-2 ring-[#0F2942]/10" />
-            <div className="text-start">
-              <div className="flex items-center gap-2.5">
-                <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F2942]">
-                  {t("appName").replace(/\s*ERP$/i, "")}
-                </span>
-                <span className="inline-flex items-center rounded-full bg-[#059669] px-3 py-1 text-xs font-bold uppercase tracking-widest text-white shadow-sm">
-                  ERP
-                </span>
-              </div>
-              <div className="text-xs font-semibold uppercase tracking-widest text-slate-500 mt-0.5">
-                {t("appSubtitle")}
-              </div>
-            </div>
+      {/* Large Centered STOCKI Royal Solar Brand Identity Hero Banner */}
+      <Card className="overflow-hidden border-brand-border shadow-md">
+        <div className="bg-[#1B56C6] px-6 pt-6 pb-5 flex flex-col items-center text-center relative overflow-hidden">
+          {/* Subtle Watheq-inspired tonal corner curves */}
+          <div className="pointer-events-none absolute -top-16 -end-16 h-48 w-48 rounded-full bg-[#123F99]/55" />
+          <div className="pointer-events-none absolute -bottom-20 -start-16 h-56 w-56 rounded-full bg-[#123F99]/55" />
+
+          <div className="relative z-10 flex flex-col items-center">
+            <img
+              src="/stocki-hybrid.svg"
+              alt="STOCKI / ستوكي Smart ERP"
+              className="h-32 sm:h-36 w-auto rounded-2xl object-contain"
+            />
+            <p className="mt-2 text-base sm:text-xl font-extrabold text-white max-w-2xl">
+              {t("heroSlogan")}
+            </p>
+            <p className="mt-1 text-xs sm:text-sm text-[#D9E6FF] max-w-2xl">
+              {t("heroSubSlogan")}
+            </p>
           </div>
+        </div>
 
-          <p className="mt-4 text-lg sm:text-xl font-bold text-[#0F2942] max-w-2xl">
-            {t("heroSlogan")}
-          </p>
-          <p className="mt-1 text-sm text-slate-500 max-w-2xl">
-            {t("heroSubSlogan")}
-          </p>
+        <div className="h-1.5 w-full bg-[#FFCA18]" />
 
+        <CardContent className="px-6 py-4 bg-gradient-to-b from-white to-[#F4F7FC] flex flex-col items-center text-center">
           {/* Connected Departments Live Flow Strip */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-            <Link href="/procurement" className="rounded-full bg-[#EEF3F8] border border-[#CBD9E8] text-[#0F2942] px-3 py-1 hover:bg-[#DFE9F3] transition-colors">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+            <Link
+              href="/procurement"
+              className="rounded-full bg-brand-soft border border-brand-border text-brand px-3 py-1 hover:bg-brand-soft-hover transition-colors"
+            >
               {t("flowProc")}
             </Link>
-            <ArrowRight className="h-3.5 w-3.5 text-[#10B981] rtl:rotate-180" />
-            <Link href="/ocr-review" className="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1 hover:bg-emerald-100 transition-colors">
+            <ArrowRight className="h-3.5 w-3.5 text-brand-accent-text rtl:rotate-180" />
+            <Link
+              href="/ocr-review"
+              className="rounded-full bg-brand-accent-soft border border-[#FDE047] text-brand-accent-text px-3 py-1 hover:opacity-90 transition-colors"
+            >
               {t("flowQa")}
             </Link>
-            <ArrowRight className="h-3.5 w-3.5 text-[#10B981] rtl:rotate-180" />
-            <Link href="/inventory" className="rounded-full bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 hover:bg-amber-100 transition-colors">
+            <ArrowRight className="h-3.5 w-3.5 text-brand-accent-text rtl:rotate-180" />
+            <Link
+              href="/inventory"
+              className="rounded-full bg-brand-soft border border-brand-border text-brand px-3 py-1 hover:bg-brand-soft-hover transition-colors"
+            >
               {t("flowStock")}
             </Link>
-            <ArrowRight className="h-3.5 w-3.5 text-[#10B981] rtl:rotate-180" />
-            <Link href="/finance" className="rounded-full bg-[#EEF3F8] border border-[#CBD9E8] text-[#0F2942] px-3 py-1 hover:bg-[#DFE9F3] transition-colors">
+            <ArrowRight className="h-3.5 w-3.5 text-brand-accent-text rtl:rotate-180" />
+            <Link
+              href="/finance"
+              className="rounded-full bg-brand-accent-soft border border-[#FDE047] text-brand-accent-text px-3 py-1 hover:opacity-90 transition-colors"
+            >
               {t("flowFin")}
             </Link>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
             <Link href="/dock-upload">
-              <Button size="md">
-                <Camera className="h-4 w-4 text-[#10B981]" /> {t("dockUploadBtn")}
+              <Button variant="solar" size="md">
+                <Camera className="h-4 w-4" /> {t("dockUploadBtn")}
               </Button>
             </Link>
             <Button variant="outline" size="md" onClick={load}>
@@ -193,7 +201,7 @@ export default function DashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {t("kpiPendingPos")}
               </span>
-              <div className="h-9 w-9 rounded-xl bg-[#EEF3F8] text-[#0F2942] flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center">
                 <FileText className="h-4 w-4" />
               </div>
             </div>
@@ -201,7 +209,7 @@ export default function DashboardPage() {
               <span className="text-3xl font-bold text-slate-900">{data.pending_pos}</span>
               <span className="text-xs text-slate-500">/ {data.total_pos}</span>
             </div>
-            <Link href="/procurement" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:text-[#059669]">
+            <Link href="/procurement" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-accent-text">
               {t("viewPoPipeline")} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
             </Link>
           </CardContent>
@@ -252,7 +260,7 @@ export default function DashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {t("kpiStockValue")}
               </span>
-              <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-brand-soft text-brand flex items-center justify-center">
                 <TrendingUp className="h-4 w-4" />
               </div>
             </div>
@@ -326,7 +334,7 @@ export default function DashboardPage() {
                       <Badge variant={badgeVariant}>{doc.status.replace("_", " ")}</Badge>
                       <Link
                         href={`/ocr-review?docId=${doc.id}`}
-                        className="text-xs font-semibold text-blue-600 hover:underline"
+                        className="text-xs font-semibold text-brand hover:underline"
                       >
                         HITL
                       </Link>
@@ -395,7 +403,7 @@ export default function DashboardPage() {
             <div className="pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>{t("financeMatchTitle")}</span>
-                <Link href="/finance" className="text-blue-600 font-semibold hover:underline">
+                <Link href="/finance" className="text-brand font-semibold hover:underline">
                   {t("apQueue")}
                 </Link>
               </div>
@@ -418,7 +426,7 @@ export default function DashboardPage() {
       {analytics && (
         <div className="space-y-6 pt-2">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-blue-600" />
+            <BarChart3 className="h-5 w-5 text-brand" />
             <h2 className="text-lg font-bold text-slate-900">{t("analyticsSection")}</h2>
           </div>
 
@@ -442,7 +450,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#0F2942] transition-all"
+                          className="h-full rounded-full bg-brand transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -496,7 +504,7 @@ export default function DashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Warehouse className="h-4 w-4 text-indigo-600" />
+                  <Warehouse className="h-4 w-4 text-brand" />
                   {t("warehouseDistTitle")}
                 </CardTitle>
                 <CardDescription>{t("warehouseDistDesc")}</CardDescription>
@@ -624,7 +632,7 @@ export default function DashboardPage() {
                             className={cn(
                               "h-full rounded-full",
                               s.invoice_accuracy_rate >= 85
-                                ? "bg-[#0F2942]"
+                                ? "bg-brand"
                                 : s.invoice_accuracy_rate >= 60
                                 ? "bg-amber-400"
                                 : "bg-rose-500"

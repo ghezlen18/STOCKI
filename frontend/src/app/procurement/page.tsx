@@ -749,10 +749,10 @@ export default function ProcurementPage() {
 
           {/* Custom Quality Spec Modal Card */}
           {specItemId !== null && (
-            <Card className="border-indigo-300 bg-indigo-50/40">
+            <Card className="border-brand-border bg-brand-soft/50">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <FlaskConical className="h-4 w-4 text-indigo-600" />
+                  <FlaskConical className="h-4 w-4 text-brand" />
                   {t("addCustomSpecTitle")}
                 </CardTitle>
                 <CardDescription>{t("addCustomSpecDesc")}</CardDescription>
@@ -804,7 +804,7 @@ export default function ProcurementPage() {
                           {it.quality_specs.map((sp) => (
                             <span
                               key={sp.id}
-                              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-mono text-indigo-800"
+                              className="inline-flex items-center gap-1 rounded-full bg-brand-soft border border-brand-border px-2 py-0.5 text-[11px] font-mono text-brand-deep"
                             >
                               {sp.parameter_name}: {sp.min_value ?? "—"}..{sp.max_value ?? "—"} {sp.unit || ""}
                               <button

@@ -9,10 +9,10 @@ export const LOCALE_META: Record<Locale, { label: string; native: string; dir: "
 const DICTIONARY: Record<Locale, Record<string, string>> = {
   en: {
     // Brand & Common
-    appName: "MRIGLA ERP",
-    appSubtitle: "OCR Procurement & Quality Control",
-    heroSlogan: "Scan the Paper. Automate the Factory. Everything is Mrigla.",
-    heroSubSlogan: "One shared database linking Procurement, Quality Lab, FEFO Warehouse & Finance — zero manual data entry.",
+    appName: "STOCKI ERP",
+    appSubtitle: "Smart Inventory, OCR & Quality Control",
+    heroSlogan: "Zero Paperwork. Precision Stock. Intelligent Factory Operations.",
+    heroSubSlogan: "One shared database linking Procurement, Quality Lab, 3D FEFO Warehouse & Finance — zero manual data entry.",
     flowProc: "1. Procurement & Dock",
     flowQa: "2. Quality & Lab Gate",
     flowStock: "3. FEFO Warehouse",
@@ -64,7 +64,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     switchAccount: "Switch Account",
 
     // Login
-    loginSubtitle: "OCR-Automated Procurement & Quality Governance",
+    loginSubtitle: "Precision Inventory, OCR Procurement & Quality Governance",
     corporateEmail: "Corporate Email",
     password: "Password",
     signInBtn: "Sign In to Department",
@@ -74,7 +74,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     auditFootnote: "Every action (uploads, HITL edits, quality releases, invoice payments, and rule updates) is logged in the Compliance Audit Trail.",
 
     // Dashboard & Analytics
-    dashTitle: "MRIGLA Executive Dashboard",
+    dashTitle: "STOCKI Executive Dashboard",
     dashSubtitle: "Real-time OCR procurement telemetry, quality quarantine alerts, analytics & supplier scorecard.",
     dockUploadBtn: "Scan & Upload",
     kpiPendingPos: "Pending Purchase Orders",
@@ -312,7 +312,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     // AI Intelligence & Finance AP/AR/SCF
     nav_ai: "AI Intelligence",
     nav_ai_short: "AI",
-    aiTitle: "MRIGLA AI Intelligence & Predictive Control",
+    aiTitle: "STOCKI AI Intelligence & Predictive Control",
     aiSubtitle: "Continuous fraud & anomaly radar, 30/60/90-day demand & cash-flow forecasting, What-If simulation, and OCR active learning.",
     aiTabRadar: "Anomaly & Fraud Radar",
     aiTabForecast: "Demand, Cash-Flow & What-If",
@@ -368,7 +368,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     nav_schema: "Schema Studio",
     nav_schema_short: "Schema",
     schemaTitle: "Multi-Industry Schema & Attribute Studio",
-    schemaSubtitle: "Adapt MRIGLA ERP to any sector (Food, Pharma GMP, Industrial, Cosmetics) by adding custom table columns with strict role-level edit privileges.",
+    schemaSubtitle: "Adapt STOCKI ERP to any sector (Food, Pharma GMP, Industrial, Cosmetics) by adding custom table columns with strict role-level edit privileges.",
     schemaPresetsTitle: "One-Click Industry Templates",
     schemaPresetsDesc: "Switch or merge industry-specific attributes across Items, Suppliers, Stock Batches, Purchase Orders, and Customers (Admin only).",
     schemaActiveBadge: "Active Profile",
@@ -458,10 +458,10 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
 
   fr: {
     // Brand & Common
-    appName: "MRIGLA ERP",
-    appSubtitle: "Achats OCR, Qualité & Stock FEFO",
-    heroSlogan: "Scannez le papier. Automatisez l'usine. Tout est Mrigla.",
-    heroSubSlogan: "Une base de données unique reliant Achats, Laboratoire Qualité, Stock FEFO et Finance — zéro saisie manuelle.",
+    appName: "STOCKI ERP",
+    appSubtitle: "Stock de Précision, OCR & Qualité",
+    heroSlogan: "Zéro papier. Stock de précision. Pilotage industriel intelligent.",
+    heroSubSlogan: "Une base de données unique reliant Achats, Laboratoire Qualité, Entrepôt 3D FEFO et Finance — zéro saisie manuelle.",
     flowProc: "1. Achats & Quai",
     flowQa: "2. Contrôle Qualité",
     flowStock: "3. Stock FEFO",
@@ -523,7 +523,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     auditFootnote: "Chaque action (scans, validations HITL, libérations qualité, paiements et règles) est tracée dans le Journal d'Audit.",
 
     // Dashboard & Analytics
-    dashTitle: "Tableau de Bord Exécutif MRIGLA",
+    dashTitle: "Tableau de Bord Exécutif STOCKI",
     dashSubtitle: "Télémétrie OCR en temps réel, alertes zone de blocage, analytique et scoring fournisseurs.",
     dockUploadBtn: "Scanner Document",
     kpiPendingPos: "Commandes en Cours",
@@ -761,7 +761,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     // AI Intelligence & Finance AP/AR/SCF
     nav_ai: "IA & Prévisions",
     nav_ai_short: "IA",
-    aiTitle: "MRIGLA IA — Prévisions & Détection d'Anomalies",
+    aiTitle: "STOCKI IA — Prévisions & Détection d'Anomalies",
     aiSubtitle: "Radar anti-fraude continu, prévision demande et trésorerie 30/60/90j, simulateur What-If et apprentissage actif OCR.",
     aiTabRadar: "Radar Anomalies & Fraude",
     aiTabForecast: "Demande, Trésorerie & What-If",
@@ -817,7 +817,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     nav_schema: "Studio Schéma",
     nav_schema_short: "Schéma",
     schemaTitle: "Studio Schéma & Attributs Multi-Secteurs",
-    schemaSubtitle: "Adaptez MRIGLA ERP à toute industrie (Agroalimentaire, Pharma GMP, Industrie, Cosmétiques) en personnalisant les colonnes des tables avec privilèges par champ.",
+    schemaSubtitle: "Adaptez STOCKI ERP à toute industrie (Agroalimentaire, Pharma GMP, Industrie, Cosmétiques) en personnalisant les colonnes des tables avec privilèges par champ.",
     schemaPresetsTitle: "Modèles Sectoriels en 1 Clic",
     schemaPresetsDesc: "Appliquez ou fusionnez des attributs métiers sur Articles, Fournisseurs, Lots, Commandes et Clients (Admin uniquement).",
     schemaActiveBadge: "Profil Actif",
@@ -907,10 +907,10 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
 
   ar: {
     // Brand & Common
-    appName: "مريڨلة ERP",
-    appSubtitle: "التسيير الذكي للمشتريات، الجودة والمخزون",
-    heroSlogan: "امسح الورق، أتمت المصنع — كل حاجة مريڨلة.",
-    heroSubSlogan: "قاعدة بيانات واحدة موحّدة تربط المشتريات، مخبر الجودة، مخزون FEFO والمالية — بدون إدخال يدوي.",
+    appName: "ستوكي ERP",
+    appSubtitle: "دقة المخزون، المشتريات الذكية والجودة",
+    heroSlogan: "بلا أوراق، مخزون دقيق — تسيير ذكي وموحد لكل عمليات المصنع.",
+    heroSubSlogan: "قاعدة بيانات واحدة موحّدة تربط المشتريات، مخبر الجودة، المستودع ثلاثي الأبعاد FEFO والمالية — بدون إدخال يدوي.",
     flowProc: "1. المشتريات والاستلام",
     flowQa: "2. مخبر وبوابة الجودة",
     flowStock: "3. مخزون FEFO",
@@ -972,7 +972,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     auditFootnote: "يتم تسجيل جميع العمليات (الرفع، التعديل، الإفراج عن الدفعات، المدفوعات وتحديث القواعد) في سجل التدقيق.",
 
     // Dashboard & Analytics
-    dashTitle: "لوحة القيادة التنفيذية — مريڨلة ERP",
+    dashTitle: "لوحة القيادة التنفيذية — ستوكي ERP",
     dashSubtitle: "متابعة فورية لعمليات المسح الذكي OCR، تنبيهات الحجر الصحي للجودة، التحليلات وتقييم الموردين.",
     dockUploadBtn: "مسح ورفع مستند",
     kpiPendingPos: "أوامر الشراء المعلقة",
@@ -1210,7 +1210,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     // AI Intelligence & Finance AP/AR/SCF
     nav_ai: "الذكاء والتوقعات",
     nav_ai_short: "الذكاء",
-    aiTitle: "ذكاء مريڨلة — التوقعات وكشف الشذوذ والاحتيال",
+    aiTitle: "ذكاء ستوكي — التوقعات وكشف الشذوذ والاحتيال",
     aiSubtitle: "رادار مستمر لكشف الاحتيال والشذوذ، توقعات الطلب والسيولة لـ 90 يوماً، محاكي السيناريوهات والتعلم النشط لـ OCR.",
     aiTabRadar: "رادار الشذوذ والاحتيال",
     aiTabForecast: "توقعات الطلب والسيولة",
@@ -1266,7 +1266,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     nav_schema: "تخصيص الجداول",
     nav_schema_short: "الجداول",
     schemaTitle: "استوديو تخصيص الجداول والقطاعات",
-    schemaSubtitle: "كيّف مريڨلة ERP لأي قطاع (غذائي، صيدلاني GMP، صناعي، تجميلي) بإضافة أعمدة مخصصة للجداول مع صلاحيات تعديل دقيقة لكل حقل.",
+    schemaSubtitle: "كيّف ستوكي ERP لأي قطاع (غذائي، صيدلاني GMP، صناعي، تجميلي) بإضافة أعمدة مخصصة للجداول مع صلاحيات تعديل دقيقة لكل حقل.",
     schemaPresetsTitle: "قوالب القطاعات بنقرة واحدة",
     schemaPresetsDesc: "طبّق أو ادمج خصائص القطاع على المواد والموردين والدفعات وأوامر الشراء والزبائن (للمدير فقط).",
     schemaActiveBadge: "القالب النشط",

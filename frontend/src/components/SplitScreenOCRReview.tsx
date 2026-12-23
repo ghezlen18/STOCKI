@@ -217,7 +217,7 @@ export function SplitScreenOCRReview() {
               className={cn(
                 "shrink-0 rounded-xl border px-3.5 py-2.5 text-left transition-all min-w-[220px]",
                 active
-                  ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
+                  ? "border-brand bg-brand-soft ring-2 ring-brand-accent/40"
                   : "border-slate-200 bg-white hover:border-slate-300"
               )}
             >
@@ -263,7 +263,7 @@ export function SplitScreenOCRReview() {
           <Card className="xl:col-span-6 overflow-hidden">
             <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between py-3 px-4">
               <div className="flex items-center gap-2 min-w-0">
-                <FileText className="h-4 w-4 text-blue-600 shrink-0" />
+                <FileText className="h-4 w-4 text-brand shrink-0" />
                 <span className="text-sm font-semibold text-slate-800 truncate">
                   {activeDoc.original_filename}
                 </span>
@@ -565,7 +565,7 @@ export function SplitScreenOCRReview() {
                   {(activeDoc.doc_type === "COA" || Object.keys(formJson.coa_metrics || {}).length > 0) && (
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
-                        <FlaskConical className="h-4 w-4 text-blue-600" />
+                        <FlaskConical className="h-4 w-4 text-brand" />
                         {t("coaMetricsTitle")}
                       </div>
                       <div className="grid grid-cols-3 gap-3">
@@ -614,7 +614,7 @@ export function SplitScreenOCRReview() {
                     type="checkbox"
                     checked={forceOverride}
                     onChange={(e) => setForceOverride(e.target.checked)}
-                    className="rounded border-slate-300 text-blue-600"
+                    className="rounded border-slate-300 text-brand"
                   />
                   {t("forceOverrideLabel")}
                 </label>

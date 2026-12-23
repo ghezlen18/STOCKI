@@ -264,11 +264,11 @@ export default function DockUploadPage() {
                 className={cn(
                   "flex flex-col items-start rounded-xl border p-3.5 text-start transition-all",
                   active
-                    ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
+                    ? "border-brand bg-brand-soft ring-2 ring-brand-accent/40"
                     : "border-slate-200 bg-white hover:border-slate-300"
                 )}
               >
-                <Icon className={cn("h-5 w-5 mb-2", active ? "text-blue-600" : "text-slate-400")} />
+                <Icon className={cn("h-5 w-5 mb-2", active ? "text-brand" : "text-slate-400")} />
                 <div className="text-sm font-semibold text-slate-900">{t(`doc_${type}`)}</div>
                 <div className="text-[11px] text-slate-500 mt-0.5">{t(`doc_${type}_desc`)}</div>
               </button>
@@ -379,7 +379,7 @@ export default function DockUploadPage() {
           </div>
 
           {file && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="rounded-xl border border-brand-border bg-brand-soft/60 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 {previewUrl && (
                   // eslint-disable-next-line @next/next/no-img-element

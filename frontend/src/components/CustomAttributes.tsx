@@ -36,7 +36,7 @@ export function CustomAttributesForm({
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-      <div className="text-xs font-bold uppercase tracking-wide text-[#0F2942]">{heading}</div>
+      <div className="text-xs font-bold uppercase tracking-wide text-brand">{heading}</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {fields.map((f) => {
           const editable = canRoleEditField(f, userRole);
@@ -80,7 +80,7 @@ export function CustomAttributesForm({
                     disabled={!editable}
                     checked={Boolean(raw)}
                     onChange={(e) => setVal(f.field_key, e.target.checked)}
-                    className="accent-[#059669]"
+                    className="accent-brand-accent-bg"
                   />
                   <span className="text-xs text-slate-700">{Boolean(raw) ? "Yes / Conform" : "No"}</span>
                 </label>
@@ -124,7 +124,7 @@ export function CustomAttributeBadges({
       {visible.map((f) => (
         <span
           key={f.id}
-          className="inline-flex items-center gap-1 rounded-md bg-[#EEF3F8] border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-[#0F2942]"
+          className="inline-flex items-center gap-1 rounded-md bg-brand-soft border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-brand"
         >
           <span className="text-slate-500">{f.label}:</span>
           <span className="font-semibold">{formatCustomAttrValue(f, map[f.field_key])}</span>

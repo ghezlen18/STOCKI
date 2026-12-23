@@ -2,20 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-/* MRIGLA ERP Logo Palette — Atlas Navy (#0F2942) + Mrigla Emerald (#059669 / #10B981) */
+/* STOCKI ERP — Royal Solar Design System (Royal Cobalt #1B56C6 + Solar Yellow #FFCA18) */
 :root {
-  --mrigla-navy: #0F2942;
-  --mrigla-navy-hover: #183D60;
-  --mrigla-navy-soft: #EEF3F8;
-  --mrigla-emerald: #059669;
-  --mrigla-emerald-bright: #10B981;
-  --mrigla-emerald-soft: #ECFDF5;
-  --mrigla-canvas: #F6F7F9;
+  --brand-primary: #1B56C6;
+  --brand-primary-hover: #1444A3;
+  --brand-primary-deep: #0F265C;
+  --brand-primary-rgb: 27 86 198;
+  --brand-accent: #FFCA18;
+  --brand-accent-hover: #F0BC0E;
+  --brand-accent-text: #A16207;
+  --brand-accent-bg: #FFCA18;
+  --brand-accent-on-fill: #0F265C;
+  --brand-accent-rgb: 255 202 24;
+  --brand-accent-soft: #FFF9DB;
+  --brand-surface-soft: #EAF1FF;
+  --brand-surface-soft-hover: #D9E6FF;
+  --brand-border-soft: #C0D4FE;
+  --brand-canvas: #F4F7FC;
+  --brand-hero-from: #FFFFFF;
+  --brand-hero-to: #EEF4FF;
+
+  --font-latin: var(--font-jakarta);
+  --font-arabic: var(--font-ibm-arabic);
 }
 
 @layer base {
   body {
-    background-color: var(--mrigla-canvas);
+    background-color: var(--brand-canvas);
     color: #0F172A;
     font-family: var(--font-latin), var(--font-arabic), system-ui, -apple-system, sans-serif;
     @apply antialiased;

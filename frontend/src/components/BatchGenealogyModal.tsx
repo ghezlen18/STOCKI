@@ -39,14 +39,14 @@ function NodeCard({
       className={cn(
         "w-full text-start rounded-xl border-2 p-3 transition-all space-y-1.5",
         focal
-          ? "border-[#0F2942] bg-[#0F2942] text-white shadow-md"
+          ? "border-brand bg-brand text-white shadow-md"
           : isBlocked
           ? "border-rose-300 bg-rose-50/70 hover:border-rose-400"
-          : "border-slate-200 bg-white hover:border-[#059669]"
+          : "border-slate-200 bg-white hover:border-brand-accent-bg"
       )}
     >
       <div className="flex items-center justify-between gap-1.5 flex-wrap">
-        <span className={cn("font-mono font-extrabold text-xs", focal ? "text-white" : "text-[#0F2942]")}>
+        <span className={cn("font-mono font-extrabold text-xs", focal ? "text-white" : "text-brand")}>
           {node.lot_number}
         </span>
         <Badge
@@ -68,7 +68,7 @@ function NodeCard({
         <span
           className={cn(
             "rounded px-1.5 py-0.5 font-mono text-[10px] font-bold",
-            focal ? "bg-white/15 text-[#10B981]" : "bg-[#EEF3F8] text-[#0F2942]"
+            focal ? "bg-white/15 text-brand-accent" : "bg-brand-soft text-brand"
           )}
         >
           {node.qc_stage_code}
@@ -180,11 +180,11 @@ export function BatchGenealogyModal({
   const canRecall = hasPermission("quality_disposition");
 
   return (
-    <Card className="border-2 border-[#0F2942] shadow-xl bg-white">
-      <CardHeader className="border-b border-slate-200 bg-[#0F2942] text-white rounded-t-xl">
+    <Card className="border-2 border-brand shadow-xl bg-white">
+      <CardHeader className="border-b border-slate-200 bg-brand text-white rounded-t-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-accent">
               <GitBranch className="h-3.5 w-3.5" /> GMP / ISO 22000 TRACEABILITY & RECALL
             </div>
             <CardTitle className="text-white mt-0.5">{t("genealogyTitle")}</CardTitle>
@@ -240,7 +240,7 @@ export function BatchGenealogyModal({
               {/* Col 1: Originating Supplier POs */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
                 <div className="text-[11px] font-bold uppercase text-slate-600 flex items-center gap-1.5">
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#059669]" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-brand-accent-text" />
                   {t("colOriginPo")}
                 </div>
                 {tree.origin_pos.length === 0 ? (
@@ -248,7 +248,7 @@ export function BatchGenealogyModal({
                 ) : (
                   tree.origin_pos.map((po) => (
                     <div key={`${po.po_id}-${po.linked_lot_number}`} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1">
-                      <div className="font-mono font-bold text-xs text-[#0F2942]">{po.po_number}</div>
+                      <div className="font-mono font-bold text-xs text-brand">{po.po_number}</div>
                       <div className="text-xs font-medium text-slate-700">{po.supplier_name}</div>
                       <div className="text-[10px] text-slate-400 font-mono">
                         {po.order_date} → {po.linked_lot_number}
@@ -261,7 +261,7 @@ export function BatchGenealogyModal({
               {/* Col 2: Upstream Parent Lots */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
                 <div className="text-[11px] font-bold uppercase text-slate-600 flex items-center gap-1.5">
-                  <ArrowRight className="h-3.5 w-3.5 text-[#0F2942]" />
+                  <ArrowRight className="h-3.5 w-3.5 text-brand" />
                   {t("colUpstream")} ({tree.upstream_batches.length})
                 </div>
                 {tree.upstream_batches.length === 0 ? (
@@ -274,9 +274,9 @@ export function BatchGenealogyModal({
               </div>
 
               {/* Col 3: Focal Lot */}
-              <div className="rounded-xl border-2 border-[#0F2942]/25 bg-[#EEF3F8]/60 p-3 space-y-2.5">
-                <div className="text-[11px] font-bold uppercase text-[#0F2942] flex items-center gap-1.5">
-                  <GitBranch className="h-3.5 w-3.5 text-[#059669]" />
+              <div className="rounded-xl border-2 border-brand/25 bg-brand-soft/60 p-3 space-y-2.5">
+                <div className="text-[11px] font-bold uppercase text-brand flex items-center gap-1.5">
+                  <GitBranch className="h-3.5 w-3.5 text-brand-accent-text" />
                   {t("colFocal")}
                 </div>
                 <NodeCard node={tree.focal_batch} focal />
@@ -312,7 +312,7 @@ export function BatchGenealogyModal({
                         <span className="font-mono font-bold text-xs text-rose-900">{c.invoice_number}</span>
                         <Badge variant="danger">NOTIFY</Badge>
                       </div>
-                      <div className="text-xs font-bold text-[#0F2942]">{c.customer_name}</div>
+                      <div className="text-xs font-bold text-brand">{c.customer_name}</div>
                       {c.customer_email && (
                         <div className="text-[10px] text-slate-500 flex items-center gap-1 truncate">
                           <Mail className="h-2.5 w-2.5 shrink-0" /> {c.customer_email}

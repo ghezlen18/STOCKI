@@ -9,26 +9,40 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        brand: {
+          DEFAULT: "rgb(var(--brand-primary-rgb) / <alpha-value>)",
+          hover: "var(--brand-primary-hover)",
+          deep: "var(--brand-primary-deep)",
+          soft: "var(--brand-surface-soft)",
+          "soft-hover": "var(--brand-surface-soft-hover)",
+          border: "var(--brand-border-soft)",
+          accent: "rgb(var(--brand-accent-rgb) / <alpha-value>)",
+          "accent-hover": "var(--brand-accent-hover)",
+          "accent-text": "var(--brand-accent-text)",
+          "accent-bg": "var(--brand-accent-bg)",
+          "accent-on-fill": "var(--brand-accent-on-fill)",
+          "accent-soft": "var(--brand-accent-soft)",
+        },
         border: "hsl(214.3 31.8% 91.4%)",
         input: "hsl(214.3 31.8% 91.4%)",
-        ring: "hsl(221.2 83.2% 53.3%)",
-        background: "hsl(210 40% 98%)",
-        foreground: "hsl(222.2 84% 4.9%)",
+        ring: "#1B56C6",
+        background: "#F4F7FC",
+        foreground: "#0F172A",
         primary: {
-          DEFAULT: "hsl(221.2 83.2% 53.3%)",
-          foreground: "hsl(210 40% 98%)",
+          DEFAULT: "#1B56C6",
+          foreground: "#FFFFFF",
         },
         secondary: {
-          DEFAULT: "hsl(210 40% 96.1%)",
-          foreground: "hsl(222.2 47.4% 11.2%)",
+          DEFAULT: "#EAF1FF",
+          foreground: "#1B56C6",
         },
         muted: {
-          DEFAULT: "hsl(210 40% 96.1%)",
-          foreground: "hsl(215.4 16.3% 46.9%)",
+          DEFAULT: "#EAF1FF",
+          foreground: "#475569",
         },
         destructive: {
           DEFAULT: "hsl(0 84.2% 60.2%)",
-          foreground: "hsl(210 40% 98%)",
+          foreground: "#FFFFFF",
         },
       },
       borderRadius: {

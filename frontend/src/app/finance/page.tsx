@@ -154,7 +154,7 @@ export default function FinancePage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F2942]">{t("finTitle")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand">{t("finTitle")}</h1>
           <p className="text-sm text-slate-500">{t("finSubtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -164,7 +164,7 @@ export default function FinancePage() {
             onClick={() => {
               if (tab === "scf") {
                 exportToCsv(
-                  "mrigla_scf_journal.csv",
+                  "stocki_scf_journal.csv",
                   ["Entry Ref", "Date", "Source", "SCF Account", "Description", "Debit (DA)", "Credit (DA)"],
                   journal.map((j) => [
                     j.entry_ref,
@@ -246,11 +246,11 @@ export default function FinancePage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "ap"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <Receipt className={cn("h-4 w-4", tab === "ap" ? "text-[#10B981]" : "text-slate-400")} />
+          <Receipt className={cn("h-4 w-4", tab === "ap" ? "text-brand-accent" : "text-slate-400")} />
           {t("finTabAp")} ({invoices.length})
         </button>
 
@@ -260,11 +260,11 @@ export default function FinancePage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "ar"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <Building2 className={cn("h-4 w-4", tab === "ar" ? "text-[#10B981]" : "text-slate-400")} />
+          <Building2 className={cn("h-4 w-4", tab === "ar" ? "text-brand-accent" : "text-slate-400")} />
           {t("finTabAr")} ({receivables.length})
         </button>
 
@@ -274,11 +274,11 @@ export default function FinancePage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "scf"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <BookOpenCheck className={cn("h-4 w-4", tab === "scf" ? "text-[#10B981]" : "text-slate-400")} />
+          <BookOpenCheck className={cn("h-4 w-4", tab === "scf" ? "text-brand-accent" : "text-slate-400")} />
           {t("finTabScf")} ({journal.length})
         </button>
 
@@ -288,11 +288,11 @@ export default function FinancePage() {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all",
             tab === "accruals"
-              ? "bg-[#0F2942] text-white shadow-sm"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-[#EEF3F8]"
+              ? "bg-brand text-white shadow-sm"
+              : "bg-white text-slate-600 border border-slate-200 hover:bg-brand-soft"
           )}
         >
-          <CalendarClock className={cn("h-4 w-4", tab === "accruals" ? "text-[#10B981]" : "text-amber-500")} />
+          <CalendarClock className={cn("h-4 w-4", tab === "accruals" ? "text-brand-accent" : "text-amber-500")} />
           {t("finTabAccruals")} ({accruals.filter((a) => !a.already_posted).length})
         </button>
       </div>
@@ -317,8 +317,8 @@ export default function FinancePage() {
                   <tr key={inv.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-[#0F2942]">{inv.invoice_number}</span>
-                        <span className="rounded bg-[#EEF3F8] px-1.5 py-0.5 text-[10px] font-mono font-bold text-[#0F2942]">
+                        <span className="font-mono font-bold text-brand">{inv.invoice_number}</span>
+                        <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-mono font-bold text-brand">
                           SCF {inv.scf_account_code || "601"}
                         </span>
                       </div>
@@ -350,7 +350,7 @@ export default function FinancePage() {
                         <div className="mt-1">
                           <Link
                             href={`/ocr-review?docId=${inv.ocr_document_id}`}
-                            className="text-xs text-[#059669] font-semibold hover:underline"
+                            className="text-xs text-brand-accent-text font-semibold hover:underline"
                           >
                             {t("resolveHitl")}
                           </Link>
@@ -424,7 +424,7 @@ export default function FinancePage() {
           </div>
 
           {showArForm && (
-            <Card className="border-2 border-[#059669]/25">
+            <Card className="border-2 border-brand-accent-bg/25">
               <CardHeader>
                 <CardTitle>{t("finNewArBtn")}</CardTitle>
               </CardHeader>
@@ -496,7 +496,7 @@ export default function FinancePage() {
                     <tr key={ar.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-[#0F2942]">{ar.invoice_number}</span>
+                          <span className="font-mono font-bold text-brand">{ar.invoice_number}</span>
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-mono font-bold text-emerald-800">
                             SCF {ar.scf_account_code}
                           </span>
@@ -545,7 +545,7 @@ export default function FinancePage() {
             <Card>
               <CardContent className="p-4">
                 <div className="text-xs font-semibold uppercase text-slate-500">{t("finTotalDebit")}</div>
-                <div className="mt-1 text-xl font-extrabold font-mono text-[#0F2942]">
+                <div className="mt-1 text-xl font-extrabold font-mono text-brand">
                   {formatCurrency(totalDebit)}
                 </div>
               </CardContent>
@@ -553,7 +553,7 @@ export default function FinancePage() {
             <Card>
               <CardContent className="p-4">
                 <div className="text-xs font-semibold uppercase text-slate-500">{t("finTotalCredit")}</div>
-                <div className="mt-1 text-xl font-extrabold font-mono text-[#059669]">
+                <div className="mt-1 text-xl font-extrabold font-mono text-brand-accent-text">
                   {formatCurrency(totalCredit)}
                 </div>
               </CardContent>
@@ -587,7 +587,7 @@ export default function FinancePage() {
                   {journal.map((j) => (
                     <tr key={j.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-mono text-xs">
-                        <div className="font-bold text-[#0F2942]">{j.entry_ref}</div>
+                        <div className="font-bold text-brand">{j.entry_ref}</div>
                         <div className="text-slate-400">{j.entry_date}</div>
                       </td>
                       <td className="px-4 py-3">
@@ -597,10 +597,10 @@ export default function FinancePage() {
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">{j.description}</td>
-                      <td className="px-4 py-3 text-end font-mono font-semibold text-[#0F2942]">
+                      <td className="px-4 py-3 text-end font-mono font-semibold text-brand">
                         {j.debit_amount > 0 ? formatCurrency(j.debit_amount) : "—"}
                       </td>
-                      <td className="px-4 py-3 text-end font-mono font-semibold text-[#059669]">
+                      <td className="px-4 py-3 text-end font-mono font-semibold text-brand-accent-text">
                         {j.credit_amount > 0 ? formatCurrency(j.credit_amount) : "—"}
                       </td>
                     </tr>
@@ -617,7 +617,7 @@ export default function FinancePage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
             <div>
-              <div className="font-bold text-[#0F2942] text-sm">
+              <div className="font-bold text-brand text-sm">
                 Algerian SCF 408 — Factures Non Parvenues (GRNI Month-End Close)
               </div>
               <div className="text-xs text-slate-500 mt-0.5">
@@ -659,19 +659,19 @@ export default function FinancePage() {
                   {accruals.map((a) => (
                     <tr key={a.po_id} className="hover:bg-slate-50">
                       <td className="px-4 py-3.5">
-                        <div className="font-mono font-bold text-[#0F2942]">{a.po_number}</div>
+                        <div className="font-mono font-bold text-brand">{a.po_number}</div>
                         <div className="text-xs text-slate-500">{a.supplier_name}</div>
                       </td>
                       <td className="px-4 py-3.5 text-xs font-medium text-slate-700">
                         {a.scf_expense_account}
                       </td>
-                      <td className="px-4 py-3.5 text-end font-mono font-semibold text-[#0F2942]">
+                      <td className="px-4 py-3.5 text-end font-mono font-semibold text-brand">
                         {formatCurrency(a.accrual_ht)}
                       </td>
                       <td className="px-4 py-3.5 text-end font-mono text-xs text-slate-600">
                         {formatCurrency(a.tva_44586)}
                       </td>
-                      <td className="px-4 py-3.5 text-end font-mono font-bold text-[#059669]">
+                      <td className="px-4 py-3.5 text-end font-mono font-bold text-brand-accent-text">
                         {formatCurrency(a.total_408_ttc)}
                       </td>
                       <td className="px-4 py-3.5">
